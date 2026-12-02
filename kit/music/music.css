@@ -216,3 +216,14 @@ html:not(.music-playing) .m-bars i { animation-play-state: paused; }
   .m-now-in { grid-template-columns: 1fr; gap: 18px; padding: 14px 18px 30px; }
   .m-find { margin-left: 0; } .m-find input { width: 120px; }
 }
+
+/* a song's speed and sound: its tag in a list, and the dialog that sets them */
+.m-row .tuned { margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: .72rem; font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--text) 8%, transparent); vertical-align: middle; }
+.m-sound { display: grid; gap: 12px; }
+.m-sound p { margin: 0; } .m-sound .small { font-size: .82rem; }
+.m-sound .m-field span { display: flex; justify-content: space-between; }
+.m-sound .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.m-sound .btn.small { padding: 3px 10px; font-size: .82rem; border-radius: 999px; }
+.m-check { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.m-check input { margin-top: 3px; accent-color: var(--accent); }
+.m-check small { display: block; font-weight: 400; color: var(--muted); }

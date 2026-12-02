@@ -66,17 +66,30 @@ export function fromPath(path, sha) {
   return { id: `p${sha.slice(0, 12)}`, title: m ? m[2] : file, artist: m ? m[1] : folder || 'Unknown artist', album: '', path, sha, size: 0, duration: 0, cover: '', coverSha: '', liked: false, added: 0 };
 }
 // tidies a music.json that could have been edited by hand
+// a song's own sound: its speed (0.5 to 2), whether the pitch is kept, and how much hall is around it (0 to 1); nothing
+// when it's all as recorded
+export function tidySound(v) {
+  if (!v || typeof v !== 'object') return null;
+  const num = (x, lo, hi, d) => (Number.isFinite(+x) ? Math.min(hi, Math.max(lo, +x)) : d);
+  const s = { speed: Math.round(num(v.speed, 0.5, 2, 1) * 100) / 100, pitch: v.pitch !== false, hall: Math.round(num(v.hall, 0, 1, 0) * 100) / 100 };
+  return s.speed === 1 && s.pitch && s.hall === 0 ? null : s;
+}
 function tidy(raw) {
   const index = emptyIndex(), str = (v) => (typeof v === 'string' ? v : '');
   for (const x of Array.isArray(raw?.songs) ? raw.songs : []) {
     if (!x || typeof x.id !== 'string' || typeof x.path !== 'string') continue;
     index.songs.push({ id: x.id, title: str(x.title) || x.path.split('/').pop().replace(AUDIO, ''), artist: str(x.artist) || 'Unknown artist', album: str(x.album), path: x.path,
       sha: str(x.sha), size: +x.size || 0, duration: +x.duration || 0, cover: str(x.cover), coverSha: str(x.coverSha), liked: !!x.liked, added: +x.added || 0 });
+    const sound = tidySound(x.sound);
+    if (sound) index.songs.at(-1).sound = sound;
   }
   const ids = new Set(index.songs.map((x) => x.id));
   for (const p of Array.isArray(raw?.playlists) ? raw.playlists : []) {
     if (!p || typeof p.id !== 'string') continue;
     index.playlists.push({ id: p.id, name: str(p.name) || 'Playlist', songs: (Array.isArray(p.songs) ? p.songs : []).filter((id) => ids.has(id)), made: +p.made || 0 });
+    // (a song's sound in this playlist alone, where it has one)
+    const own = Object.entries(p.sound && typeof p.sound === 'object' ? p.sound : {}).map(([id, v]) => [id, tidySound(v) || (v && typeof v === 'object' ? { speed: 1, pitch: true, hall: 0 } : null)]).filter(([id, v]) => v && index.playlists.at(-1).songs.includes(id));
+    if (own.length) index.playlists.at(-1).sound = Object.fromEntries(own);
   }
   return index;
 }

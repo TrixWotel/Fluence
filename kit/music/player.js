@@ -23,6 +23,7 @@ export const audio = home.fluentioSong.audio;
 const inCharge = () => !window.frameElement || window.frameElement.id === 'page-frame';
 const saved = read(KEY, {});
 let queue = Array.isArray(saved.queue) ? saved.queue : [], at = Number.isInteger(saved.at) ? saved.at : -1;
+let from = typeof saved.from === 'string' ? saved.from : null;   // the playlist the queue came from, whose songs can have their own sound there
 export const mode = { shuffle: !!saved.shuffle, repeat: ['off', 'all', 'one'].includes(saved.repeat) ? saved.repeat : 'off' };
 if (first) { audio.volume = Number.isFinite(saved.volume) ? saved.volume : 0.9; audio.muted = !!saved.muted; }
 let srcUrl = '', loadingId = '';
@@ -33,12 +34,13 @@ export let buffering = 0;
 export const current = () => song(queue[at]);
 export const upNext = () => queue.slice(at + 1).map(song).filter(Boolean);
 export const position = () => at;
-const keep = () => write(KEY, { queue, at, shuffle: mode.shuffle, repeat: mode.repeat, volume: audio.volume, muted: audio.muted, time: audio.currentTime || waiting(), playing: !audio.paused });
+const keep = () => write(KEY, { queue, at, from, shuffle: mode.shuffle, repeat: mode.repeat, volume: audio.volume, muted: audio.muted, time: audio.currentTime || waiting(), playing: !audio.paused });
 
 // ---------- what plays ----------
 const mixed = (ids) => { for (let k = ids.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [ids[k], ids[j]] = [ids[j], ids[k]]; } return ids; };
-export function playList(list, i, shuffled = false) {
+export function playList(list, i, shuffled = false, playlist = null) {
   const ids = list.map((s) => s.id);
+  from = playlist;
   if (shuffled) { queue = [ids[i], ...mixed(ids.filter((_, k) => k !== i))]; at = 0; mode.shuffle = true; }
   else { queue = ids; at = i; if (mode.shuffle) shuffleRest(); }
   start(true);
@@ -88,6 +90,7 @@ async function start(play) {
   srcUrl = home.URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: TYPES[ext(s.path)] || 'audio/mpeg' }));
   audio.src = srcUrl;
   audio.dataset.song = s.id;
+  tune();
   if (waiting()) audio.addEventListener('loadedmetadata', () => { if (waiting()) audio.currentTime = Math.min(resume.time, Math.max(0, (audio.duration || resume.time + 1) - 1)); resume = null; }, { once: true });
   if (play) { wire(); audio.play().catch(() => tell('state')); }
   keep(); tell('time'); prefetch();
@@ -101,7 +104,7 @@ async function prefetch() {
 }
 export function next(auto = false) {
   if (!queue.length) return;
-  if (auto && mode.repeat === 'one') { audio.currentTime = 0; audio.play(); return; }
+  if (auto && mode.repeat === 'one') { audio.currentTime = 0; tune(); audio.play(); return; }
   if (at + 1 < queue.length) at++;
   else if (mode.repeat === 'all' || !auto) { at = 0; if (mode.shuffle) shuffleRest(); }
   else { audio.pause(); audio.currentTime = 0; keep(); return tell('state'); }
@@ -143,9 +146,45 @@ addEventListener('fluence:shown', () => {
   if (now.at === at && JSON.stringify(now.queue) === JSON.stringify(queue)) return;
   if (Array.isArray(now.queue)) queue = now.queue;
   if (Number.isInteger(now.at)) at = now.at;
+  from = typeof now.from === 'string' ? now.from : null;
   mode.shuffle = !!now.shuffle; mode.repeat = now.repeat || mode.repeat;
   tell('queue'); tell('song');
 });
+
+// ---------- each song's own sound: its speed, and a hall around it ----------
+export const PLAIN = { speed: 1, pitch: true, hall: 0 };
+// a song's sound: its own, or the one it has in a playlist (the one playing, unless another is named; null for its own)
+export const soundOf = (s, playlist = from) => ({ ...PLAIN, ...(s?.sound || {}), ...(state.lib.playlists.find((p) => p.id === playlist)?.sound?.[s?.id] || {}) });
+export const playingFrom = () => from;
+let trying = null;   // a sound being tried out in Music's dialog, heard at once if it's the song playing
+export function tryOut(id, sound) { trying = sound ? { id, sound } : null; tune(); }
+// a big hall's echo, made here: a few early reflections, then a tail of noise that dies away and dulls as it goes
+function room(ctx) {
+  const rate = ctx.sampleRate, n = Math.floor(rate * 2.4), buffer = ctx.createBuffer(2, n, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buffer.getChannelData(ch);
+    let low = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / rate, noise = (Math.random() * 2 - 1) * Math.exp(-t * 2.5);
+      low += (noise - low) * (0.6 - 0.4 * Math.min(1, t / 1.4));
+      d[i] = low * Math.min(1, t / 0.006);
+    }
+    for (const [at, size] of ch ? [[0.013, 0.5], [0.029, -0.36], [0.047, 0.24]] : [[0.011, 0.5], [0.023, 0.38], [0.041, -0.26]]) d[Math.floor(at * rate)] += size;
+  }
+  return buffer;
+}
+function tune() {
+  const s = current(), v = trying && trying.id === s?.id ? trying.sound : soundOf(s);
+  audio.defaultPlaybackRate = audio.playbackRate = v.speed;
+  audio.preservesPitch = v.pitch;
+  const w = home.fluentioSong.wired;
+  if (!w?.wet) return;   // (not playing yet, or a page from before halls is still holding the song)
+  if (v.hall > 0 && !w.hall.buffer) w.hall.buffer = room(w.ctx);
+  const t = w.ctx.currentTime;
+  w.wet.gain.setTargetAtTime(v.hall * 0.34, t, 0.06);
+  w.air.gain.setTargetAtTime(v.hall * 3, t, 0.06);
+}
+libraryEvents.addEventListener('library', () => { if (!asleep) tune(); });
 
 // the sound, for anything that moves with it: an analyser between the song and the speakers, made on the first play
 export const sound = { analyser: null, freq: null, level: 0 };
@@ -157,9 +196,17 @@ function wire() {
     try {
       const ctx = new home.AudioContext(), analyser = ctx.createAnalyser();
       analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.82;
-      ctx.createMediaElementSource(audio).connect(analyser); analyser.connect(ctx.destination);
-      w = home.fluentioSong.wired = { ctx, analyser };
+      // the song goes straight through (with a little air on top when it's in a hall), and beside it a quiet copy goes
+      // through the hall: thinned of its low end and a moment late, so the song itself stays clear in front of it
+      const src = ctx.createMediaElementSource(audio), air = ctx.createBiquadFilter(), thin = ctx.createBiquadFilter(), gap = ctx.createDelay(0.2), hall = ctx.createConvolver(), wet = ctx.createGain();
+      air.type = 'highshelf'; air.frequency.value = 6500; air.gain.value = 0;
+      thin.type = 'highpass'; thin.frequency.value = 320; gap.delayTime.value = 0.03; wet.gain.value = 0;
+      src.connect(air); air.connect(analyser);
+      src.connect(thin); thin.connect(gap); gap.connect(hall); hall.connect(wet); wet.connect(analyser);
+      analyser.connect(ctx.destination);
+      w = home.fluentioSong.wired = { ctx, analyser, air, hall, wet };
     } catch { return; }
+    tune();
   }
   if (w.ctx.state === 'suspended') w.ctx.resume();
   if (!sound.analyser) { sound.analyser = w.analyser; sound.freq = new Uint8Array(w.analyser.frequencyBinCount); }
@@ -282,7 +329,7 @@ export function mount() {
 libraryEvents.addEventListener('library', () => { if (!asleep) queue.filter((id) => !song(id)).forEach(forget); });
 // ---------- go: carry on from the last page ----------
 if (current()) {
-  media(current());
+  media(current()); tune();
   if (home !== window && audio.dataset.song === current().id) {
     // still going, under this frame: just take it over
     srcUrl = audio.src; resume = null;

@@ -53,9 +53,9 @@ function status() {
   return null;
 }
 const addButton = () => el('button', { className: 'btn', onclick: pickFiles }, svg('upload'), 'Add songs');
-const playButtons = (list) => [
-  el('button', { className: 'btn primary', disabled: !list.length, onclick: () => player.playList(list, 0) }, svg('play', true), 'Play'),
-  el('button', { className: 'btn', disabled: list.length < 2, onclick: () => player.playList(list, Math.floor(Math.random() * list.length), true) }, svg('shuffle'), 'Shuffle'),
+const playButtons = (list, playlist = null) => [
+  el('button', { className: 'btn primary', disabled: !list.length, onclick: () => player.playList(list, 0, false, playlist) }, svg('play', true), 'Play'),
+  el('button', { className: 'btn', disabled: list.length < 2, onclick: () => player.playList(list, Math.floor(Math.random() * list.length), true, playlist) }, svg('shuffle'), 'Shuffle'),
 ];
 const missing = (text) => { lost = true; return el('div', { className: 'm-empty' }, el('h2', {}, 'Not here'), el('p', {}, text), el('a', { className: 'btn', href: '#songs' }, 'All songs')); };
 const nothing = (title, text) => el('div', { className: 'm-empty' }, el('h2', {}, title), el('p', {}, text));
@@ -89,12 +89,12 @@ const later = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { ti
 function songList(list, { playlist = null } = {}) {
   const box = el('div', { className: 'm-songs' });
   const makeRow = (s, i) => {
-    const row = el('div', { className: `m-row${s.id === player.current()?.id ? ' on' : ''}`, style: `--n:${Math.min(i, 24)}`, onclick: (e) => { if (!e.target.closest('button, a')) player.playList(list, i); } });
+    const row = el('div', { className: `m-row${s.id === player.current()?.id ? ' on' : ''}`, style: `--n:${Math.min(i, 24)}`, onclick: (e) => { if (!e.target.closest('button, a')) player.playList(list, i, false, playlist?.id ?? null); } });
     row.dataset.id = s.id;
     row.append(
       el('div', { className: 'n' }, el('span', { className: 'num' }, i + 1), el('span', { className: 'm-bars' }, el('i'), el('i'), el('i')), el('span', { className: 'pl' }, svg('play', true))),
       art(s),
-      el('div', { className: 't' }, el('b', {}, s.title, local.has(s.sha) ? el('span', { className: 'local', title: 'On this device' }) : null), el('span', {}, el('a', { href: `#artist/${encodeURIComponent(s.artist)}` }, s.artist))),
+      el('div', { className: 't' }, el('b', {}, s.title, local.has(s.sha) ? el('span', { className: 'local', title: 'On this device' }) : null, soundTag(s, playlist)), el('span', {}, el('a', { href: `#artist/${encodeURIComponent(s.artist)}` }, s.artist))),
       el('div', { className: 'al' }, s.album ? el('a', { href: `#album/${encodeURIComponent(albumKey(s))}` }, s.album) : ''),
       player.likeButton(s, 'heart'),
       el('div', { className: 'd' }, s.duration ? time(s.duration) : ''),
@@ -178,7 +178,7 @@ function playlistsView() {
   const make = el('button', { className: 'm-card new', style: `--n:${lib().playlists.length}`, onclick: () => newPlaylist().then((p) => p && (location.hash = `#playlist/${p.id}`)) }, el('div', {}, svg('plus'), el('b', {}, 'New playlist')));
   wrap.append(el('div', { className: 'm-grid' }, ...lib().playlists.map((p, i) => {
     const songs = p.songs.map(song).filter(Boolean);
-    return card({ href: `#playlist/${p.id}`, artEl: art(cover(songs), { key: p.name, label: p.name, size: 160 }), title: p.name, sub: plural(songs.length, 'song'), n: i, play: songs.length ? () => player.playList(songs, 0) : null });
+    return card({ href: `#playlist/${p.id}`, artEl: art(cover(songs), { key: p.name, label: p.name, size: 160 }), title: p.name, sub: plural(songs.length, 'song'), n: i, play: songs.length ? () => player.playList(songs, 0, false, p.id) : null });
   }), make));
   return wrap;
 }
@@ -187,7 +187,7 @@ function playlistView(id) {
   if (!p) return missing('That playlist isn’t here any more.');
   const songs = p.songs.map(song).filter(Boolean);
   return el('div', {}, hero({ kind: 'Playlist', title: p.name, sub: songs.length ? `${plural(songs.length, 'song')} · ${total(songs)}` : 'No songs yet', artEl: art(cover(songs), { key: p.name, label: p.name, size: 132 }) }),
-    el('div', { className: 'm-actions' }, ...playButtons(songs), el('span', { className: 'm-grow' }),
+    el('div', { className: 'm-actions' }, ...playButtons(songs, p.id), el('span', { className: 'm-grow' }),
       el('button', { className: 'btn', onclick: () => renamePlaylist(p) }, svg('edit'), 'Rename'),
       el('button', { className: 'btn', onclick: () => deletePlaylist(p) }, svg('trash'), 'Delete')),
     songs.length ? songList(songs, { playlist: p }) : nothing('An empty playlist', 'Add songs from their ⋯ menu: Add to playlist.'));
@@ -205,7 +205,7 @@ function addTo(p, s) {
   save(`Added ${s.title} to ${p.name}`, (index) => { const x = index.playlists.find((y) => y.id === p.id); if (x && !x.songs.includes(s.id)) x.songs.push(s.id); }).catch(() => {});
   toast(`Added to ${p.name}`);
 }
-const removeFrom = (p, s) => save(`Took ${s.title} out of ${p.name}`, (index) => { const x = index.playlists.find((y) => y.id === p.id); if (x) x.songs = x.songs.filter((id) => id !== s.id); }).catch(() => {});
+const removeFrom = (p, s) => save(`Took ${s.title} out of ${p.name}`, (index) => { const x = index.playlists.find((y) => y.id === p.id); if (x?.sound) delete x.sound[s.id]; if (x) x.songs = x.songs.filter((id) => id !== s.id); }).catch(() => {});
 async function newPlaylist(first) {
   const name = await ask({ title: 'New playlist', field: 'Name', value: `Playlist ${lib().playlists.length + 1}`, ok: 'Make it' });
   if (!name) return null;
@@ -301,10 +301,59 @@ function songMenu(anchor, s, playlist) {
     item('plus', 'New playlist…', () => newPlaylist(s)),
     el('hr'),
     playlist ? item('x', `Take out of ${playlist.name}`, () => removeFrom(playlist, s)) : null,
+    item('wave', 'Speed and sound…', () => soundDialog(s, playlist)),
     item('edit', 'Edit details…', () => editSong(s)),
     item('download', 'Download', () => downloadSong(s)),
     item('trash', 'Delete…', () => deleteSong(s), 'danger'),
   ].filter(Boolean));
+}
+// a song's speed and hall, as a small tag beside its title where it has them
+function soundTag(s, playlist) {
+  const v = player.soundOf(s, playlist?.id ?? null), bits = [v.speed !== 1 ? `${v.speed}×` : '', v.hall > 0 ? 'hall' : ''].filter(Boolean);
+  return bits.length ? el('span', { className: 'tuned', title: 'This song’s speed and sound' }, bits.join(' · ')) : null;
+}
+// a song's speed and sound: for the song everywhere, or only where it sits in this playlist. What you set is heard at
+// once if the song is playing, and kept when you save.
+function soundDialog(s, playlist) {
+  if (!conn()) return toast('Connect your Database in Music first.');
+  const had = !!playlist?.sound?.[s.id], v = { ...player.soundOf(s, playlist?.id ?? null) };
+  return dialog((close) => {
+    const done = (out) => { player.tryOut(s.id, null); close(out); };
+    const hear = () => { paint(); player.tryOut(s.id, { ...v }); };
+    const speed = el('input', { type: 'range', className: 'm-range', min: 50, max: 200, step: 5, 'aria-label': 'Speed' }), speedSays = el('b', {});
+    const hall = el('input', { type: 'range', className: 'm-range', min: 0, max: 100, step: 5, 'aria-label': 'Concert hall' }), hallSays = el('b', {});
+    const pitch = el('input', { type: 'checkbox' }), only = el('input', { type: 'checkbox', checked: !!playlist });
+    const paint = () => {
+      speed.value = Math.round(v.speed * 100); speed.style.setProperty('--v', `${((v.speed - 0.5) / 1.5) * 100}%`); speedSays.textContent = `${v.speed}×`;
+      hall.value = Math.round(v.hall * 100); hall.style.setProperty('--v', `${v.hall * 100}%`); hallSays.textContent = v.hall ? `${Math.round(v.hall * 100)}%` : 'Off';
+      pitch.checked = v.pitch;
+    };
+    speed.oninput = () => { v.speed = speed.value / 100; hear(); };
+    hall.oninput = () => { v.hall = hall.value / 100; hear(); };
+    pitch.onchange = () => { v.pitch = pitch.checked; hear(); };
+    const preset = (x) => el('button', { type: 'button', className: 'btn small', onclick: () => { v.speed = x; hear(); } }, `${x}×`);
+    paint();
+    return el('form', { className: 'm-dialog m-sound', onsubmit: (e) => {
+      e.preventDefault();
+      const here = playlist && only.checked, plain = v.speed === 1 && v.pitch && v.hall === 0;
+      save(`Sound of ${s.title}${here ? ` in ${playlist.name}` : ''}`, (index) => {
+        const p = playlist && index.playlists.find((y) => y.id === playlist.id), x = index.songs.find((y) => y.id === s.id);
+        if (here) { if (p) p.sound = { ...(p.sound || {}), [s.id]: { ...v } }; return; }
+        if (p?.sound) delete p.sound[s.id];
+        if (x) { if (plain) delete x.sound; else x.sound = { ...v }; }
+      }).catch(() => {});
+      done(true);
+    } },
+      el('h2', {}, 'Speed and sound'), el('p', { className: 'm-muted' }, `${s.title} · ${s.artist}`),
+      el('label', { className: 'm-field' }, el('span', {}, 'Speed ', speedSays), speed),
+      el('div', { className: 'chips' }, ...[0.75, 0.9, 1, 1.1, 1.25, 1.5].map(preset)),
+      el('label', { className: 'm-check' }, pitch, el('span', {}, 'Keep the pitch', el('small', {}, 'Off: slower sounds deeper, faster sounds higher.'))),
+      el('label', { className: 'm-field' }, el('span', {}, 'Concert hall ', hallSays), hall),
+      el('p', { className: 'm-muted small' }, 'The song stays clear in front, with the space of a big hall behind it.'),
+      playlist ? el('label', { className: 'm-check' }, only, el('span', {}, `Only in ${playlist.name}`, el('small', {}, had ? 'It has its own sound in this playlist.' : 'Off: the song sounds this way everywhere.'))) : null,
+      el('div', { className: 'row' }, el('button', { className: 'btn', type: 'button', onclick: () => { Object.assign(v, player.PLAIN); hear(); } }, 'Reset'), el('span', { className: 'm-grow' }),
+        el('button', { className: 'btn', type: 'button', onclick: () => done(null) }, 'Cancel'), el('button', { className: 'btn primary', type: 'submit' }, 'Save')));
+  }).then((out) => { player.tryOut(s.id, null); return out; });
 }
 function dialog(build) {
   return new Promise((done) => {
@@ -498,7 +547,7 @@ function paintNow() {
   const next = player.upNext();
   nowEl.replaceChildren(bg, el('div', { className: 'm-now-in' },
     el('div', { className: 'm-now-top' }, el('button', { className: 'm-icon', 'aria-label': 'Close', onclick: closeNow }, svg('down')), el('span', { className: 'm-muted' }, 'Now playing'), el('span', { className: 'm-grow' }),
-      player.likeButton(s), el('button', { className: 'm-icon more', 'aria-label': 'More', onclick: (e) => songMenu(e.currentTarget, s) }, svg('more'))),
+      player.likeButton(s), el('button', { className: 'm-icon more', 'aria-label': 'More', onclick: (e) => songMenu(e.currentTarget, s, lib().playlists.find((p) => p.id === player.playingFrom() && p.sound?.[s.id]) || null) }, svg('more'))),
     el('div', { className: 'm-stage' }, canvas, art(s, { size: 300 })),
     el('div', { className: 'm-info' },
       el('h2', {}, s.title), el('p', {}, el('a', { href: `#artist/${encodeURIComponent(s.artist)}`, onclick: closeNow }, s.artist), s.album ? ` · ${s.album}` : ''),
