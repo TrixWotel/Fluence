@@ -173,11 +173,33 @@ function room(ctx) {
   }
   return buffer;
 }
+// Keeping the pitch at another speed: the browser's own way of doing it chops the sound into pieces, which stutters when
+// a song is slowed. So the song is played the plain way (smooth, but lower or higher) and Signalsmith Stretch
+// (kit/music/stretch.js) shifts it back to its own pitch. It loads the first time a song needs it, on the page that
+// holds the song; until then, or if it can't load, the browser's way stands in.
+async function shifter(w) {
+  try {
+    const make = (await home.Function('u', 'return import(u)')(new URL('./stretch.js', import.meta.url).href)).default;
+    const node = await make(w.ctx), out = w.ctx.createGain();
+    out.gain.value = 0;
+    w.src.connect(node); node.connect(out); out.connect(w.mix);
+    w.shift = { node, out };
+  } catch { w.shift = false; }
+  tune();
+}
 function tune() {
   const s = current(), v = trying && trying.id === s?.id ? trying.sound : soundOf(s);
   audio.defaultPlaybackRate = audio.playbackRate = v.speed;
-  audio.preservesPitch = v.pitch;
-  const w = home.fluentioSong.wired;
+  const w = home.fluentioSong.wired, keepPitch = v.pitch && v.speed !== 1;
+  if (keepPitch && w?.direct && w.shift === undefined) { w.shift = null; shifter(w); }
+  const shifting = keepPitch && !!w?.shift;
+  audio.preservesPitch = shifting ? false : v.pitch;
+  if (w?.shift) {
+    const t = w.ctx.currentTime;
+    w.shift.node.schedule({ active: shifting, semitones: shifting ? -12 * Math.log2(v.speed) : 0 });
+    w.direct.gain.setTargetAtTime(shifting ? 0 : 1, t, 0.02);
+    w.shift.out.gain.setTargetAtTime(shifting ? 1 : 0, t, 0.02);
+  }
   if (!w?.wet) return;   // (not playing yet, or a page from before halls is still holding the song)
   if (v.hall > 0 && !w.hall.buffer) w.hall.buffer = room(w.ctx);
   const t = w.ctx.currentTime;
@@ -201,10 +223,13 @@ function wire() {
       const src = ctx.createMediaElementSource(audio), air = ctx.createBiquadFilter(), thin = ctx.createBiquadFilter(), gap = ctx.createDelay(0.2), hall = ctx.createConvolver(), wet = ctx.createGain();
       air.type = 'highshelf'; air.frequency.value = 6500; air.gain.value = 0;
       thin.type = 'highpass'; thin.frequency.value = 320; gap.delayTime.value = 0.03; wet.gain.value = 0;
-      src.connect(air); air.connect(analyser);
-      src.connect(thin); thin.connect(gap); gap.connect(hall); hall.connect(wet); wet.connect(analyser);
+      // (and first of all, either straight in or by way of the pitch shifter, once a slowed or sped-up song needs it)
+      const direct = ctx.createGain(), mix = ctx.createGain();
+      src.connect(direct); direct.connect(mix);
+      mix.connect(air); air.connect(analyser);
+      mix.connect(thin); thin.connect(gap); gap.connect(hall); hall.connect(wet); wet.connect(analyser);
       analyser.connect(ctx.destination);
-      w = home.fluentioSong.wired = { ctx, analyser, air, hall, wet };
+      w = home.fluentioSong.wired = { ctx, analyser, air, hall, wet, src, direct, mix };
     } catch { return; }
     tune();
   }
