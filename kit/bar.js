@@ -1,4 +1,4 @@
-// The bar at the top of every page: the site's name, the spaces (Home, Schedule, Modules, Music, Data, Code and Notes:
+// The bar at the top of every page: the site's name, the spaces (Home, Schedule, Modules, Music, Notes (pad/), Data, Code and Notes:
 // the one you're in is marked, and the mark slides across when you go to another), what's on your plan now, Search, and
 // Settings. Each page loads this
 // right after look.js and calls fluentio.bar() first thing in its <body>, so the bar is there before the page is drawn.
@@ -16,6 +16,7 @@
     { id: 'schedule', title: f.settings.scheduleTitle, href: f.link('schedule/'), icon: 'calendar', key: keyFor('schedule') },
     { id: 'study', title: f.settings.studyTitle, href: f.link('study/'), icon: 'study', key: keyFor('study') },
     { id: 'music', title: f.settings.musicTitle, href: f.link('music/'), icon: 'music', key: keyFor('music') },
+    { id: 'pad', title: f.settings.padTitle || 'Notes', href: f.link('pad/'), icon: 'note', key: keyFor('pad') },
     { id: 'data', title: f.settings.dataTitle, href: f.link('data/'), icon: 'database', key: keyFor('data') },
     { id: 'code', title: f.settings.codeTitle, href: f.link('code/'), icon: 'code', key: keyFor('code') },
     { id: 'notes', title: f.settings.notesTitle, href: f.link('notes/'), icon: 'note', key: keyFor('notes') },

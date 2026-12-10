@@ -31,7 +31,7 @@
     ],
     dataTitle: 'Data',
     codeTitle: 'Code',
-    notesTitle: 'Notes',
+    notesTitle: 'Notes', padTitle: 'Notes',
     boardTitle: 'Board', boardFont: 'Inter', boardTools: ['freedraw', 'rectangle', 'diamond', 'ellipse', 'arrow', 'text'], boardMenu: true, boardFull: false,
     stationTitle: 'Station', stationSources: true,
     musicTitle: 'Music',

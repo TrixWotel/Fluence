@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes · Fluence</title>
+  <meta name="description" content="Plain notes: write, and links make themselves.">
+  <script src="../settings.js"></script>
+  <script src="../kit/look.js"></script>
+  <script src="../kit/bar.js"></script>
+  <link rel="stylesheet" href="../kit/site.css">
+  <style>
+    /* notes on the left, the open one beside them, nothing boxed in and no tools: ⌘B, ⌘I and ⌘U, and links make themselves */
+    main.pd { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0 56px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 34px 32px 56px; box-sizing: border-box; flex: 1; }
+    .pd-side { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .pd-new { align-self: flex-start; margin: 0 0 14px; padding: 7px 12px; font: inherit; font-size: .95rem; font-weight: 600; color: var(--muted); cursor: pointer; background: none; border: 0; border-radius: 10px; transition: color var(--t1), background var(--t1); }
+    .pd-new:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+    .pd-note { position: relative; display: grid; gap: 2px; padding: 10px 34px 10px 12px; color: var(--muted); text-decoration: none; cursor: pointer; border-radius: 12px; transition: background var(--t1), color var(--t1); }
+    .pd-note:hover { color: var(--text); background: color-mix(in srgb, var(--text) 4%, transparent); }
+    .pd-note.on { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .pd-note b { overflow: hidden; font-size: 1rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+    .pd-note small { overflow: hidden; font-size: .82rem; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+    .pd-del { position: absolute; top: 50%; right: 6px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--muted); cursor: pointer; background: none; border: 0; border-radius: 7px; opacity: 0; transform: translateY(-50%); transition: opacity var(--t1), background var(--t1); }
+    .pd-note:hover .pd-del, .pd-del:focus-visible, .pd-del.sure { opacity: 1; }
+    .pd-del:hover { color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); }
+    .pd-del svg { width: 14px; height: 14px; }
+    .pd-del.sure { width: auto; padding: 0 8px; color: var(--bad); font: inherit; font-size: .78rem; font-weight: 600; }
+    .pd-ed { min-height: 60vh; padding: 4px 0 40vh; font-size: 1.1rem; line-height: 1.75; color: var(--text); outline: none; overflow-wrap: anywhere; caret-color: var(--text); }
+    .pd-ed:empty::before { content: 'Write something'; color: var(--muted); pointer-events: none; }
+    .pd-ed a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 3px; cursor: text; }
+    .pd-ed b, .pd-ed strong { font-weight: 700; }
+    /* (over a link: open it, or make it plain text again) */
+    .pd-link { position: fixed; z-index: 60; display: flex; gap: 2px; padding: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 26px rgba(0, 0, 0, .35); animation: rise var(--t2) var(--ease) backwards; }
+    .pd-link button { padding: 4px 10px; font: inherit; font-size: .82rem; font-weight: 600; color: var(--muted); cursor: pointer; background: none; border: 0; border-radius: 7px; }
+    .pd-link button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+    @media (max-width: 760px) {
+      main.pd { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 40px; }
+      .pd-side { flex-direction: row; gap: 6px; overflow-x: auto; margin-bottom: 16px; scrollbar-width: none; }
+      .pd-new { margin: 0; flex: none; }
+      .pd-note { flex: none; max-width: 170px; }
+      .pd-note small { display: none; }
+    }
+  </style>
+</head>
+<body data-title="Notes">
+  <script>window.fluentio?.bar?.()</script>
+  <main class="pd" id="pd"><noscript>Notes needs JavaScript.</noscript></main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
