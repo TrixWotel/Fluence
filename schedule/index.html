@@ -192,6 +192,10 @@
     .wk-line small { color: var(--text); font-size: .78rem; font-weight: 600; }
     .wk-line.quiet, .wk-line.routine, .wk-line.sleep { color: var(--muted); }
     .wk-line.quiet::before, .wk-line.routine::before, .wk-line.sleep::before { display: none; }
+    /* (meals, walks, getting ready and the night: one quiet line each, time and name side by side) */
+    .wk-line.quiet, .wk-line.routine, .wk-line.sleep { grid-template-columns: 2.9em minmax(0, 1fr); align-items: baseline; column-gap: 8px; padding: 4px 10px 4px 16px; }
+    .wk-line.quiet b, .wk-line.routine b, .wk-line.sleep b { font-size: .88rem; font-weight: 500; line-height: 1.3; -webkit-line-clamp: 2; }
+    .wk-line.quiet time, .wk-line.routine time, .wk-line.sleep time { font-size: .76rem; }
     .wk-line.over { opacity: .45; }
     .wk-day.today .wk-line.over b > span { background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 100% 1.5px; }
     .wk-line.now { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 30%, transparent) var(--p), color-mix(in srgb, var(--c) 12%, transparent) var(--p)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, transparent); }

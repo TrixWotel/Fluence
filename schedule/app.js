@@ -491,7 +491,7 @@ if (f && p && D && box) {
   // ---------- the week, as lists: each day its things in order, a line each (its time and name), your classes together
   // in one quiet group, and what's on now lit and filling up. Meals, walks and the night are left out unless Everything is
   // on. A click on a line has its card
-  const shownIn = (it) => full() || !(it.sleep || it.steps || /^(quiet|routine)$/.test(kindOf(it)));
+  const shownIn = () => true;
   function line(d, it) {
     const m = pl.st.m, end = it.sleep ? it.wake ?? it.end : it.end, now = d.today && it.at != null && m >= it.at && m < end, over = !!it.over && !now;
     const kind = it.sleep ? 'sleep' : kindOf(it);
