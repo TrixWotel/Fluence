@@ -413,7 +413,6 @@ if (f && p && D && box) {
           null) : null,
         ),
       agenda(d),
-      st.switches.length ? el('div', { className: 'sc-switches', role: 'group', 'aria-label': 'Changes to your plan' }, st.switches.map((s) => el('button', { type: 'button', 'aria-pressed': String(s.on), title: s.scope === 'week' ? `${s.name}, for this week` : `${s.name}, for today`, onclick: () => D.flipSwitch(s, !s.on) }, s.name))) : null,
       ].filter(Boolean)), coming()),
     ];
   }
@@ -472,12 +471,9 @@ if (f && p && D && box) {
         el('time', {}, it.at == null ? 'Any time' : p.clock(it.at)),
         el('button', { type: 'button', className: 'ag-name', ...opens((at) => show(d, it, at)) }, el('b', {}, el('span', {}, it.steps ? 'Night routine' : short(it)))));
     };
-    // (what's over folds into one line, Earlier, so the day starts at now)
-    const isOver = (it) => it.at != null && (it.sleep ? it.wake ?? it.end : it.end) <= m, gone = its.filter(isOver), left = gone.length >= 3 ? its.filter((it) => !isOver(it)) : its;
-    if (!its.length) return null;
-    return el('div', { className: 'sc-day' },
-      gone.length >= 3 ? el('details', { className: 'sc-earlier', open: earlier || null, ontoggle: (e) => { earlier = e.currentTarget.open; } }, el('summary', {}, `Earlier today · ${gone.length}`), el('ol', { className: 'sc-agenda' }, gone.map(row))) : null,
-      left.length ? el('ol', { className: 'sc-agenda', 'aria-label': 'Today in order' }, left.map(row)) : null);
+    // (what's over is left out, so the day starts at now)
+    const left = its.filter((it) => !(it.at != null && (it.sleep ? it.wake ?? it.end : it.end) <= m));
+    return left.length ? el('ol', { className: 'sc-agenda', 'aria-label': 'The rest of today' }, left.map(row)) : null;
   }
   function empty(docs) {
     const start = () => {

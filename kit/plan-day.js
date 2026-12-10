@@ -80,7 +80,6 @@
         home ? el('a', { className: 'pd-edit', href: link('schedule/'), title: `Your whole plan, in ${f.settings.scheduleTitle}` }, f.settings.scheduleTitle) : null),
       el('ol', { className: 'pd-list' }, shown.map(row)),
       foot.length ? el('div', { className: 'pd-foot' }, foot) : null,
-      st.switches.length ? el('div', { className: 'pd-switches', role: 'group', 'aria-label': 'Changes to your plan' }, st.switches.map((s) => el('button', { type: 'button', 'aria-pressed': String(s.on), title: s.scope === 'week' ? `${s.name}, for this week` : `${s.name}, for today`, onclick: () => flipSwitch(s, !s.on) }, s.name))) : null,
     ];
   }
 

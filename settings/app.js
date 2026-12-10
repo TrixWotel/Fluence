@@ -217,6 +217,15 @@ function alertsRow() {
     seg(A.CHOICES, s.planAlerts, (v) => { s.planAlerts = v; save(); }, 'Alerts for your plan'),
     A.canAsk() ? el('button', { type: 'button', className: 'btn', onclick: () => A.ask().then(() => draw()) }, svg('bell'), 'Show them as notifications') : null);
 }
+// the plan's switches (Aviator day, Edit week, …, from the Week page's "## On … days" sections), on or off for today or
+// this week; Schedule and Home don't show them
+function switchesRow() {
+  const D = window.fluentioPlanDay, st = f.scheduleOn?.() && D ? D.now() : null, list = st?.st?.switches || [];
+  if (!list.length) return null;
+  return set('Changes to your plan', `For today, or for this week where it says so. They come from your Week page in ${s.scheduleTitle}.`,
+    el('div', { className: 'pairs' }, list.map((x) => el('label', { className: 'pair' },
+      toggle(!!x.on, (v) => { D.flipSwitch(x, v); setTimeout(draw, 50); }, x.name), `${x.name}${x.scope === 'week' ? ', this week' : ', today'}`))));
+}
 // Canvas in Schedule (kit/canvas.js): the feed's link goes to your Database, which fetches it every hour
 function canvasRow() {
   const C = window.fluentioCanvas;
@@ -257,6 +266,7 @@ function home() {
     f.scheduleOn?.() ? set(`${s.scheduleTitle}’s Classes tab`, 'Your school’s ten days, laid out the way the school shows them.', toggle(!!s.scheduleClasses, (v) => { s.scheduleClasses = v; save(); }, 'Classes tab')) : null,
     f.scheduleOn?.() ? set(`${s.scheduleTitle}’s Pages tab`, 'The rest of your plan’s pages: Sleep, How to study, Rules and the others.', toggle(!!s.schedulePages, (v) => { s.schedulePages = v; save(); }, 'Pages tab')) : null,
     canvasRow(),
+    switchesRow(),
     set('Text', 'The page stays in the middle of the window. This is where its words and buttons sit: along its left edge, in the middle, or along its right edge. Left and Right take what’s inside the tiles along too. Center leaves that on the left.',
       seg([['left', 'Left'], ['center', 'Center'], ['right', 'Right']], s.homeAlign || 'center', (v) => { s.homeAlign = v; save(); }, 'Where the home page’s text sits')),
     set('Tiles', 'For every layout but Assistant: which show on the home page, and in what order.', tiles),
