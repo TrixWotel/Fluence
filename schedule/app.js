@@ -81,6 +81,8 @@ if (f && p && D && box) {
   const hourName = (m) => { const h = Math.floor(m / 60) % 24; return h === 12 ? 'Noon' : `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`; };
   const span = (a, b) => `${p.clock(a)}${ap(a) === ap(b) ? '' : ` ${ap(a)}`} – ${p.clockAmPm(b)}`;
   const short = (it) => D.short(it);
+  // (minutes left, whole: now has seconds in it)
+  const lw = (n) => p.leftWords(Math.max(1, Math.ceil(n - 1e-9)));
   const key = (name) => name.toLowerCase().split(/[:·,(]/)[0].trim();
   // a color for each class (Classes' "## Colors", or the next one along), and for anything else with set times that Colors
   // names (a lesson); School is gray, and something set that Colors doesn't name (a meal, the walk home) stays quiet
@@ -99,6 +101,11 @@ if (f && p && D && box) {
   const colorOf = (it, kind) => (it.kind === 'class' ? it.color || colors[key(it.cls || it.name)] || '' : kind === 'event' ? (SCHOOL.test(it.name) ? 'gray' : colors[key(it.name)] || '') : '');
   const kindOf = (it) => (it.check ? 'mine' : it.kind === 'class' ? 'class' : it.set && !it.steps ? (SCHOOL.test(it.name) || colors[key(it.name)] ? 'event' : 'quiet') : 'routine');
 
+  // Canvas (kit/canvas.js): assignments and events from your Canvas calendar, each in its course's color when a class
+  // of yours is in the course's name
+  const C = window.fluentioCanvas;
+  const canvasAll = () => (C ? C.items() : []);
+  const courseColor = (course) => { const c = String(course || '').toLowerCase(); let best = ''; for (const k of Object.keys(colors)) if (k.length > best.length && c.includes(k)) best = k; return best ? colors[best] : ''; };
   // what a day holds: its things, its Day of the rotation, lights out, sleep, and what's due. Each thing is crossed off
   // once its time is over (one with no time, once the day is)
   function dayOf(date) {
@@ -112,7 +119,7 @@ if (f && p && D && box) {
       const next = addDays(date, 1), first = p.day(pl.plan, next, p.switchesOn(pl.plan, pl.state, next)).find((x) => x.at != null && !x.night);
       sleep = { id: 'sleep', name: 'Sleep', at: lights.at, end: lights.at + 30, wake: first ? 1440 + first.at : null, set: true, check: false, min: 0, sleep: true, over: k < pl.st.key };
     }
-    return { date, key: k, items, sleep, rot: p.rotationOf(pl.plan.classes, date), lights, dls: pl.plan.deadlines.filter((x) => x.t <= t && t <= x.end), today: k === pl.st.key, past: k < pl.st.key };
+    return { date, key: k, items, sleep, rot: p.rotationOf(pl.plan.classes, date), lights, dls: pl.plan.deadlines.filter((x) => x.t <= t && t <= x.end), cv: canvasAll().filter((x) => x.t === t), away: p.awayOn ? p.awayOn(pl.plan, date) : null, today: k === pl.st.key, past: k < pl.st.key };
   }
   // what's shown: classes, what you check off, what has set times (a lesson, School, a meal, the walk home), the night's
   // steps as one, and sleep. Free time and a line with neither an end nor minutes aren't, and in the week neither is
@@ -130,6 +137,14 @@ if (f && p && D && box) {
       } else if (worth(it) && (day || it.end - it.at >= 15) && !(lean && !day && /^(quiet|routine)$/.test(kindOf(it)))) out.push(it);
     }
     if (d.sleep && !(lean && !day)) out.push(d.sleep);
+    // (in the week, a school day's classes are one block, School, its classes in its card)
+    if (!day && d.date) {
+      const cls = out.filter((it) => it.kind === 'class' && !it.check);
+      if (cls.length >= 2) {
+        const at = Math.min(...cls.map((c) => c.at)), end = Math.max(...cls.map((c) => c.end));
+        return [...out.filter((it) => !cls.includes(it)), { id: `school|${d.key}`, name: 'School', kind: 'class', at, end, min: 0, set: true, school: cls, n: d.rot?.n, over: cls.every((c) => c.over) }];
+      }
+    }
     return out;
   }
   // things at the same time go side by side
@@ -184,13 +199,14 @@ if (f && p && D && box) {
   const sizeOf = (min, hour) => { const h = (min / 60) * hour - 2; return h < 9.5 ? 'bare' : h < 17 ? 'tiny' : h < 50 ? 'small' : h >= 64 ? 'tall' : ''; };
   // (an hour is 60 pixels, or in the week as tall as fits the window: fill)
   function grid(days, { hour = 60, fill = false, ask = '' } = {}) {
-    const b = bounds(days), sc = scale(b);
-    const marks = sc.segs.flatMap((s) => { const out = []; for (let m = Math.ceil(s.from / 60) * 60; m < s.to; m += 60) out.push(m); return out; });
+    const b = bounds(days), sc = scale(b), nowIn = !!pl && days.some((d) => d.today) && pl.st.m >= b.lo && pl.st.m <= b.hi;
+    const marks = sc.segs.flatMap((s) => { const out = []; for (let m = Math.ceil(s.from / 60) * 60; m < s.to; m += 60) out.push(m); return out; }).filter((m) => !fill || m % 120 === 0);
     const folds = b.folds.map((x, i) => pos(sc.segs[i + 1].h, i));
     const axis = el('div', { className: 'cal-hours', 'aria-hidden': 'true' },
-      marks.map((m) => el('span', { className: m === b.lo ? 'first' : null, style: `top:${sc.y(m)}` }, hourName(m))),
+      marks.map((m) => el('span', { className: [m === b.lo ? 'first' : '', nowIn && Math.abs(m - pl.st.m) < 16 ? 'near' : ''].filter(Boolean).join(' ') || null, style: `top:${sc.y(m)}` }, hourName(m))),
+      nowIn ? el('span', { className: 'nowtag', style: `top:${sc.y(pl.st.m)}` }, p.clock(pl.st.m)) : null,
       folds.map((top) => el('span', { className: 'fold', style: `top:${top}` }, '⋯')));
-    const allDay = days.some((d) => d.dls.length || d.rot?.off || d.items.some((it) => it.at == null && it.check));
+    const allDay = days.some((d) => d.dls.length || d.cv?.length || d.rot?.off || d.items.some((it) => it.at == null && it.check));
     return el('div', { className: `cal${fill ? ' fill' : ''}${slide && days[0]?.date && f.moving() ? ` slide-${slide > 0 ? 'next' : 'prev'}` : ''}`, style: `--cols:${days.length};--hour:${hour}px;--gap:${GAP}px` },
       el('div', { className: 'cal-head' }, el('span', { className: 'cal-corner' }, fill && !rowOn() ? el('button', { type: 'button', className: 'row-show', title: `Show the top row${rowKey() ? ` (${f.key.shown(rowKey())})` : ''}`, 'aria-label': 'Show the top row', onclick: () => toggleRow(true) }, rowKey() ? f.key.shown(rowKey()) : '···') : null), ...days.map(head)),
       allDay ? el('div', { className: 'cal-all' }, el('span', {}), ...days.map(dueOf)) : null,
@@ -221,7 +237,7 @@ if (f && p && D && box) {
       type: school ? 'button' : null, className: `cal-dh${d.today ? ' today' : ''}`,
       title: d.date ? `${fmt(d.date, { weekday: 'long', month: 'long', day: 'numeric' })}${rot?.n ? `, Day ${rot.n}` : ''}${rot?.off ? `: ${rot.off}` : ''}${school ? '. Click to change which Day it is' : ''}` : null,
       onclick: school ? (e) => askDay(d, e.currentTarget) : null,
-    }, d.date ? [el('span', { className: 'wd' }, fmt(d.date, { weekday: 'short' })), el('span', { className: 'dn' }, String(d.date.getDate()))] : el('span', { className: 'dn label' }, d.label));
+    }, d.date ? [el('span', { className: 'wd' }, fmt(d.date, { weekday: 'short' })), el('span', { className: 'dn' }, String(d.date.getDate())), rot?.n ? el('span', { className: 'dd' }, `Day ${rot.n}`) : null] : el('span', { className: 'dn label' }, d.label));
   }
   // a click on anything has its card, and so do a right-click (or the menu key) and Enter
   const opens = (fn) => ({
@@ -233,11 +249,13 @@ if (f && p && D && box) {
   // and something of yours with no time (crossed off once the day's over)
   function dueOf(d) {
     const chips = [];
+    if (d.away) chips.push(el('span', { className: 'cal-chip off away', title: d.away.what }, el('span', {}, d.away.what)));
     if (d.rot?.off) chips.push(el('span', { className: 'cal-chip off', title: d.rot.off }, el('span', {}, d.rot.off)));
     for (const x of d.dls) {
       const over = !x.yearly && !x.event && (x.done || d.past);
       chips.push(el('button', { type: 'button', className: ['cal-chip', x.event ? 'ev' : x.yearly ? 'day' : 'dl', over ? 'done' : '', crossing(`dl|${x.line}|${d.key}`, over)].filter(Boolean).join(' '), title: x.what, ...opens((at) => showDue(x, at)) }, el('span', {}, x.what)));
     }
+    for (const x of d.cv || []) chips.push(el('button', { type: 'button', className: ['cal-chip cv', d.past ? 'done' : ''].filter(Boolean).join(' '), 'data-c': courseColor(x.course) || null, title: `${x.what}${x.course ? ` · ${x.course}` : ''}`, ...opens((at) => showCanvas(x, at)) }, el('span', {}, x.what)));
     for (const it of d.items.filter((i) => i.at == null && i.check)) chips.push(el('button', { type: 'button', className: ['cal-chip mine', it.over ? 'done' : '', crossing(`${d.key}|${it.id}`, it.over)].filter(Boolean).join(' '), title: it.name, ...opens((at) => show(d, it, at)) }, el('span', {}, short(it))));
     return el('div', { className: `cal-ad${d.today ? ' today' : ''}` }, chips);
   }
@@ -245,25 +263,26 @@ if (f && p && D && box) {
     const col = el('div', { className: `cal-col${d.today ? ' today' : ''}` }, folds.map((top) => el('i', { className: 'cal-fold', style: `top:${top}` })));
     for (const o of lanes(blocksOf(d))) col.append(block(d, o, y, hour, ask === d.key));
     // (now: a line under the blocks, so it never runs through one, and a dot at the edge; the block on now is lit)
-    if (d.today && pl && pl.st.m >= b.lo && pl.st.m <= b.hi) col.append(el('div', { className: 'cal-now', style: `top:${y(pl.st.m)}` }), el('div', { className: 'cal-dot', style: `top:${y(pl.st.m)}`, title: `Now, ${p.clockAmPm(pl.st.m)}` }));
+    if (d.today && pl && pl.st.m >= b.lo && pl.st.m <= b.hi) col.append(el('div', { className: 'cal-gone', style: `height:${y(pl.st.m)}` }),el('div', { className: 'cal-now', style: `top:${y(pl.st.m)}` }), el('div', { className: 'cal-dot', style: `top:${y(pl.st.m)}`, title: `Now, ${p.clockAmPm(pl.st.m)}` }));
     return col;
   }
   // a block: a class in its color, something of yours, something set (a lesson, School), and quieter, a meal, the walk
   // home, the night and sleep. Just its name and when it starts, crossed off once it's over; its card (a click)
   // has the rest. Until Classes says which Day it is, School asks, since your classes take its place
   function block(d, { it, lane, of }, y, hour, ask) {
-    const kind = it.sleep ? 'sleep' : kindOf(it), min = it.end - it.at, size = sizeOf(min, hour), end = it.sleep ? it.wake ?? it.end : it.end;
+    const kind = it.school ? 'school' : it.sleep ? 'sleep' : kindOf(it), min = it.end - it.at, size = sizeOf(min, hour), end = it.sleep ? it.wake ?? it.end : it.end;
     // (School asks even once it's over, and isn't crossed off while it does, so the question reads plainly)
     const now = d.today && pl && pl.st.m >= it.at && pl.st.m < end, asking = ask && SCHOOL.test(it.name) && !!d.date, crossed = !!it.over && !asking;
     const b = el('div', {
       className: ['cal-b', kind, size, crossed ? 'done' : '', now ? 'now' : '', asking ? 'asking' : '', crossing(`${d.key}|${it.id}`, crossed)].filter(Boolean).join(' '),
-      style: `top:${y(it.at)};height:max(4px, ${pos(min / 60)} - 2px);--lane:${lane};--of:${of}`,
+      style: `top:${y(it.at)};height:max(4px, ${pos(min / 60)} - 2px);--lane:${lane};--of:${of}${now ? `;--p:${Math.round((100 * (pl.st.m - it.at)) / Math.max(1, end - it.at))}%` : ''}`,
       role: asking ? 'group' : 'button', tabIndex: asking ? null : 0, 'data-c': colorOf(it, kind) || null, 'data-min': String(min),
       'aria-label': `${it.steps ? 'Night routine' : it.name}, ${span(it.at, end)}${it.where ? `, ${it.where}` : ''}${crossed ? ', over' : ''}`,
       ...(asking ? {} : opens(() => show(d, it, b))),
     },
+      it.school ? el('div', { className: 'stripe', 'aria-hidden': 'true' }, it.school.map((c) => el('i', { 'data-c': colorOf(c, 'class') || null, style: `top:${(100 * (c.at - it.at)) / Math.max(1, it.end - it.at)}%;height:${(100 * (c.end - c.at)) / Math.max(1, it.end - it.at)}%` }))) : null,
       el('b', {}, el('span', {}, it.steps ? 'Night routine' : short(it))),
-      el('small', {}, it.sleep && it.wake != null ? `until ${p.clock(it.wake)}` : p.clock(it.at)),
+      el('small', {}, now && it.school ? (() => { const c = it.school.find((x) => x.at <= pl.st.m && pl.st.m < x.end); return c ? `${short(c)} · ${lw(c.end - pl.st.m)} left` : `${lw(end - pl.st.m)} left`; })() : it.school ? `${it.n ? `Day ${it.n} · ` : ''}until ${p.clock(it.end)}` : now ? `${lw(end - pl.st.m)} left` : it.sleep && it.wake != null ? `until ${p.clock(it.wake)}` : p.clock(it.at)),
       asking ? el('div', { className: 'cal-ask' }, el('p', {}, `Which Day is ${fmt(d.date, { weekday: 'long' })}?`),
         el('div', {}, daysFor(d.date).map((n) => el('button', { type: 'button', className: 'btn', onclick: () => setDay(d.date, n) }, `Day ${n}`))),
         el('p', { className: 'why' }, 'Pick it and your classes take School’s place.')) : null);
@@ -293,10 +312,11 @@ if (f && p && D && box) {
   function show(d, it, anchor) {
     const how = it.check && d.date ? p.howFor(pl.plan, it, d.date) : null, place = (it.kind === 'class' && !it.check) || it.steps || it.sleep ? null : p.placeOf(pl.plan, it);
     const note = it.name.includes(': ') && !(it.kind === 'class' && it.check) ? it.name.slice(it.name.indexOf(': ') + 2) : '', end = it.sleep ? it.wake ?? it.end : it.end;
-    popAt(anchor, it.steps ? 'Night routine' : short(it),
-      el('p', { className: 'pop-when' }, [d.date ? fmt(d.date, { weekday: 'long', month: 'short', day: 'numeric' }) : d.label, it.at != null ? span(it.at, end) : '', it.min ? `${it.min} min` : it.sleep && it.wake != null ? p.leftWords(it.wake - it.at) : ''].filter(Boolean).join(' · ')),
-      it.kind === 'class' ? el('p', {}, [d.date ? `Day ${it.n}` : '', it.where].filter(Boolean).join(' · ')) : null,
+    popAt(anchor, it.school ? `School${it.n ? ` · Day ${it.n}` : ''}` : it.steps ? 'Night routine' : short(it),
+      el('p', { className: 'pop-when' }, [d.date ? fmt(d.date, { weekday: 'long', month: 'short', day: 'numeric' }) : d.label, it.at != null ? span(it.at, end) : '', it.min ? `${it.min} min` : it.sleep && it.wake != null ? lw(it.wake - it.at) : ''].filter(Boolean).join(' · ')),
+      it.kind === 'class' && !it.school ? el('p', {}, [d.date ? `Day ${it.n}` : '', it.where].filter(Boolean).join(' · ')) : null,
       note && !it.steps ? el('p', {}, note) : null,
+      it.school ? el('ol', { className: 'pop-steps' }, it.school.map((c) => el('li', { 'data-c': colorOf(c, 'class') || null }, el('time', {}, p.clock(c.at)), short(c), c.where ? el('small', {}, ` · ${c.where.split(' · ').pop()}`) : null))) : null,
       it.steps ? el('ol', { className: 'pop-steps' }, it.steps.map((s) => el('li', {}, el('time', {}, p.clock(s.at)), s.min ? `${s.name} · ${s.min} min` : s.name))) : null,
       it.sleep ? el('p', {}, 'From lights out to the first thing the next morning. ', pl.plan.ids.sleep ? el('a', { href: `#${pl.plan.ids.sleep}` }, 'Sleep') : null) : null,
       how ? el('p', { className: 'pop-how' }, el('b', {}, `${how.name}: `), how.text, ' ', el('a', { href: `#${pl.plan.ids.how}` }, 'More')) : null,
@@ -323,6 +343,12 @@ if (f && p && D && box) {
       el('p', { className: 'pop-when' }, `${dates(x)} · ${when(x)}`),
       x.yearly ? el('p', {}, 'Every year.') : null,
       el('div', { className: 'pop-act' }, el('a', { className: 'btn primary', href: `#${pl.plan.ids.deadlines}` }, x.event ? 'All dates' : 'All deadlines')));
+  }
+  function showCanvas(x, anchor) {
+    popAt(anchor, x.what,
+      el('p', { className: 'pop-when' }, [dates(x), x.at != null ? p.clockAmPm(x.at) : '', when(x)].filter(Boolean).join(' · ')),
+      x.course ? el('p', {}, x.course) : null,
+      x.url ? el('div', { className: 'pop-act' }, el('a', { className: 'btn primary', href: x.url, target: '_blank', rel: 'noopener' }, 'Open in Canvas')) : null);
   }
   // Alerts: when each thing's alert comes (kit/alerts.js), and notifications where this browser lets the site show them
   const A = window.fluentioAlerts;
@@ -378,37 +404,73 @@ if (f && p && D && box) {
       if (its.length) tomorrow = el('p', { className: 'sc-later' }, el('b', {}, `Tomorrow, ${fmt(next, { weekday: 'long' })}${rot?.n ? ` (Day ${rot.n})` : ''}: `), its.map((x) => `${short(x)}${x.at != null ? ` ${p.clock(x.at)}` : ''}`).join(', '), '.');
     }
     return [
-      hero('Today', `${fmt(st.date, { weekday: 'long', month: 'long', day: 'numeric' })}${said ? ` · ${said}` : ''}`, alertsBtn()),
+      hero('Today', `${fmt(st.date, { weekday: 'long', month: 'long', day: 'numeric' })}${said ? ` · ${said}` : ''}`),
       askBanner(Array.from({ length: 7 }, (_, i) => addDays(st.date, i))),
-      el('div', { className: 'sc-today' }, el('div', { className: 'sc-main-col' }, ...[el('section', { className: 'sc-now', 'aria-label': 'Now' },
-        el('p', { className: 'sc-say' }, w ? `${w.say}${w.ask && !it ? ` ${w.ask}` : ''}` : st.items.length ? 'That’s all on your plan today.' : 'Nothing on your plan today.'),
+      el('div', { className: 'sc-today' }, el('div', { className: 'sc-main-col' }, ...[pl.plan.away?.length && p.awayOn(pl.plan, st.date) ? el('p', { className: 'sc-say' }, `${p.awayOn(pl.plan, st.date).what}. Nothing on your plan today.`) : null, el('section', { className: 'sc-now', 'aria-label': 'Now' },
+        nowCard(d) || el('p', { className: 'sc-say' }, w ? `${w.say}${w.ask && !it ? ` ${w.ask}` : ''}` : st.items.length ? 'That’s all on your plan today.' : 'Nothing on your plan today.'),
         it && (it.place || it.how) ? el('div', { className: 'sc-actions' },
           it.place ? el('a', { className: 'btn primary pill', href: D.hrefOf(it), target: it.place.away ? '_blank' : null, rel: it.place.away ? 'noopener' : null }, `Start ${short(it)}`) : null,
-          it.how ? el('p', { className: 'sc-how' }, el('b', {}, `${it.how.name}:`), ` ${it.how.text}`) : null) : null,
-        meta ? el('p', { className: 'sc-meta' }, meta) : null),
+          null) : null,
+        ),
       agenda(d),
       st.switches.length ? el('div', { className: 'sc-switches', role: 'group', 'aria-label': 'Changes to your plan' }, st.switches.map((s) => el('button', { type: 'button', 'aria-pressed': String(s.on), title: s.scope === 'week' ? `${s.name}, for this week` : `${s.name}, for today`, onclick: () => D.flipSwitch(s, !s.on) }, s.name))) : null,
-      tomorrow].filter(Boolean)), coming()),
+      ].filter(Boolean)), coming()),
     ];
+  }
+  // where you are right now: what's on, in its color, how far into it you are and what's left, and what's next. Between
+  // things, the free stretch and how long until the next
+  function nowCard(d) {
+    const m = pl.st.m, bs = blocksOf(d, { day: true }).filter((it) => it.at != null && !it.sleep), endOf = (it) => it.end;
+    const cur = bs.filter((it) => it.at <= m && m < endOf(it)).sort((a, b) => b.at - a.at)[0], next = bs.filter((it) => it.at > m).sort((a, b) => a.at - b.at)[0];
+    const prev = bs.filter((it) => endOf(it) <= m).reduce((x, it) => Math.max(x, endOf(it)), -1);
+    if (!cur && !next) return null;
+    const from = cur ? cur.at : prev >= 0 ? prev : null, to = cur ? endOf(cur) : next.at, pct = from == null ? 0 : Math.round((100 * (m - from)) / Math.max(1, to - from));
+    const name = cur ? (cur.steps ? 'Night routine' : short(cur)) : 'Free';
+    const sub = cur ? [span(cur.at, endOf(cur)), cur.kind === 'class' && cur.where ? cur.where.split(' · ').pop() : cur.min ? `${cur.min} min` : ''].filter(Boolean).join(' · ') : `Until ${short(next)} at ${p.clock(next.at)}`;
+    return el('div', { className: `sc-nowcard${cur ? '' : ' free'}`, 'data-c': cur ? colorOf(cur, kindOf(cur)) || null : null, style: `--p:${pct}%` },
+      el('p', { className: 'lbl' }, el('i', { className: 'pulse', 'aria-hidden': 'true' }), cur ? `Now · until ${p.clock(endOf(cur))}` : 'Now'),
+      el('h2', {}, cur ? el('button', { type: 'button', className: 'ag-name', ...opens((at) => show(d, cur, at)) }, el('b', {}, name)) : name),
+      cur ? null : el('p', { className: 'when' }, sub),
+      from != null ? el('div', { className: 'sc-bar', role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': `${pct}% through` }, el('i', {})) : null,
+      el('p', { className: 'left' }, el('span', {}, el('b', {}, lw(to - m)), cur ? ' left' : ' until it'), cur && next ? el('span', {}, 'Next: ', el('b', {}, next.steps ? 'Night routine' : short(next)), ` ${p.clock(next.at)}`) : null));
+  }
+  // the whole day as one bar, each thing in its color, what's over faded, and a marker at now
+  function strip(d) {
+    const m = pl.st.m, bs = blocksOf(d, { day: true }).filter((it) => it.at != null && !it.sleep);
+    if (!bs.length) return null;
+    const lo = Math.min(...bs.map((it) => it.at)), hi = Math.max(...bs.map((it) => it.end)), w = Math.max(1, hi - lo), at = (t) => `${(100 * (t - lo)) / w}%`;
+    const ticks = [];
+    for (let h = Math.ceil(lo / 180) * 180; h < hi; h += 180) if (h - lo > 80 && hi - h > 80) ticks.push(h);
+    return el('div', { className: 'sc-strip-wrap', 'aria-label': 'Your day' },
+      el('div', { className: 'sc-strip' },
+        bs.map((it) => el('button', { type: 'button', className: ['seg', kindOf(it), it.end <= m ? 'over' : '', it.at <= m && m < it.end ? 'on' : ''].filter(Boolean).join(' '), 'data-c': colorOf(it, kindOf(it)) || null, title: `${it.steps ? 'Night routine' : short(it)}, ${span(it.at, it.end)}`, style: `left:${at(it.at)};width:calc(${(100 * (it.end - it.at)) / w}% - 2px)`, ...opens((a) => show(d, it, a)) })),
+        m >= lo && m <= hi ? el('div', { className: 'mark', style: `left:${at(m)}` }, el('span', {}, p.clock(m))) : null),
+      el('div', { className: 'sc-strip-ticks' }, el('span', { style: 'left:0' }, p.clockAmPm(lo)), ticks.map((h) => el('span', { className: 'mid', style: `left:${at(h)}` }, hourName(h))), el('span', { className: 'end' }, p.clockAmPm(hi))));
   }
   // beside today: what's due next, and the dates coming
   function coming() {
-    const t = t0(), all = pl.plan.deadlines.filter((x) => !x.done && x.end >= t), dl = all.filter((x) => !x.event && !x.yearly).slice(0, 4), ev = all.filter((x) => x.event || x.yearly).slice(0, 4);
-    const list = (title, xs) => (xs.length ? el('section', {}, el('h2', {}, title), el('ul', {}, xs.map((x) => el('li', { className: !x.event && !x.yearly && x.t - t <= 2 * DAY ? 'soon' : null }, el('span', {}, x.what.replace(/,? due 9 AM$/, '')), el('small', {}, `${dates(x)} · ${when(x)}`))))) : null);
-    if (!dl.length && !ev.length) return null;
-    return el('aside', { className: 'sc-side', 'aria-label': 'Coming up' }, list('Due next', dl), list('Dates', ev), pl.plan.ids.deadlines ? el('a', { href: `#${pl.plan.ids.deadlines}` }, 'All of them') : null);
+    const t = t0(), all = pl.plan.deadlines.filter((x) => !x.done && x.end >= t), cv = canvasAll().filter((x) => x.t >= t);
+    const dl = [...all.filter((x) => !x.event && !x.yearly), ...cv].sort((a, b) => a.t - b.t || (a.at ?? 1440) - (b.at ?? 1440)).slice(0, 5), ev = all.filter((x) => x.event || x.yearly).slice(0, 4);
+    const item = (x) => {
+      const words = [el('span', {}, x.what.replace(/,? due 9 AM$/, '')), el('small', {}, x.t - t <= 6 * DAY ? when(x) : dates(x))];
+      return el('li', { className: [!x.event && !x.yearly && x.t - t <= 2 * DAY ? 'soon' : '', x.canvas ? 'cv' : ''].filter(Boolean).join(' ') || null, 'data-c': x.canvas ? courseColor(x.course) || null : null },
+        x.canvas && x.url ? el('a', { href: x.url, target: '_blank', rel: 'noopener', title: 'Open in Canvas' }, ...words) : words);
+    };
+    const list = (title, xs) => (xs.length ? el('section', {}, el('h2', {}, title), el('ul', {}, xs.map(item))) : null);
+    if (!dl.length) return null;
+    return el('aside', { className: 'sc-side', 'aria-label': 'Coming up' }, list('Due next', dl));
   }
   // the day in order: classes, your own blocks, what has set times (a lesson, a meal, the walk home), the night as one,
   // and sleep (free time is left out). What's over is quieter and crossed off; what's on now is lit. A click (or
   // a right-click) has a thing's card
   function agenda(d) {
-    const its = [...d.items.filter((it) => it.at == null && it.check), ...blocksOf(d, { day: true })], m = pl.st.m;
+    const its = [...d.items.filter((it) => it.at == null && it.check), ...blocksOf(d, { day: true }).filter((it) => !it.sleep && shownIn(it))], m = pl.st.m;
     const row = (it) => {
       const end = it.sleep ? it.wake ?? it.end : it.end, now = it.at != null && m >= it.at && m < end, over = it.at != null && end <= m;
       const sub = it.steps ? it.steps.map(short).join(', ') : it.sleep ? (it.wake != null ? `until ${p.clockAmPm(it.wake)}` : '') : it.kind === 'class' && !it.check ? [it.where ? it.where.split(' · ').pop() : '', `until ${p.clock(it.end)}`].filter(Boolean).join(' · ') : it.check ? `${it.min} min` : `until ${p.clockAmPm(it.end)}`;
-      return el('li', { className: ['ag-row', now ? 'now' : '', over ? 'over done' : '', crossing(`${d.key}|${it.id}`, over)].filter(Boolean).join(' '), 'data-c': colorOf(it, kindOf(it)) || null },
-        el('time', {}, it.at == null ? 'Any time' : p.clockAmPm(it.at)),
-        el('button', { type: 'button', className: 'ag-name', ...opens((at) => show(d, it, at)) }, el('b', {}, el('span', {}, it.steps ? 'Night routine' : short(it))), el('small', {}, sub)));
+      return el('li', { style: now ? `--p:${Math.round((100 * (m - it.at)) / Math.max(1, end - it.at))}%` : null, className: ['ag-row', now ? 'now' : '', over ? 'over done' : '', crossing(`${d.key}|${it.id}`, over)].filter(Boolean).join(' '), 'data-c': colorOf(it, kindOf(it)) || null },
+        el('time', {}, it.at == null ? 'Any time' : p.clock(it.at)),
+        el('button', { type: 'button', className: 'ag-name', ...opens((at) => show(d, it, at)) }, el('b', {}, el('span', {}, it.steps ? 'Night routine' : short(it)))));
     };
     // (what's over folds into one line, Earlier, so the day starts at now)
     const isOver = (it) => it.at != null && (it.sleep ? it.wake ?? it.end : it.end) <= m, gone = its.filter(isOver), left = gone.length >= 3 ? its.filter((it) => !isOver(it)) : its;
@@ -431,6 +493,45 @@ if (f && p && D && box) {
       el('button', { type: 'button', className: 'btn primary', onclick: start }, docs.length ? 'Start a week' : 'Start my schedule'))];
   }
 
+  // ---------- the week, as lists: each day its things in order, a line each (its time and name), your classes together
+  // in one quiet group, and what's on now lit and filling up. Meals, walks and the night are left out unless Everything is
+  // on. A click on a line has its card
+  const shownIn = (it) => full() || !(it.sleep || it.steps || /^(quiet|routine)$/.test(kindOf(it)));
+  function line(d, it) {
+    const m = pl.st.m, end = it.sleep ? it.wake ?? it.end : it.end, now = d.today && it.at != null && m >= it.at && m < end, over = !!it.over && !now;
+    const kind = it.sleep ? 'sleep' : kindOf(it);
+    return el('div', {
+      className: ['wk-line', it.school ? 'school' : kind, now ? 'now' : '', over ? 'over' : '', crossing(`${d.key}|${it.id}`, over && d.today)].filter(Boolean).join(' '),
+      'data-c': colorOf(it, kind) || null, role: 'button', tabIndex: 0, title: `${it.steps ? 'Night routine' : it.name}, ${span(it.at, end)}`,
+      style: now ? `--p:${Math.round((100 * (m - it.at)) / Math.max(1, end - it.at))}%` : null, ...opens((a) => show(d, it, a)),
+    }, el('time', {}, it.school ? `${p.clock(it.at)} – ${p.clock(it.end)}` : p.clock(it.at)), el('b', {}, el('span', {}, it.steps ? 'Night routine' : short(it))),
+      it.school ? el('span', { className: 'dots', 'aria-hidden': 'true' }, it.school.map((c) => el('i', { 'data-c': colorOf(c, 'class') || null, className: c.over && d.today ? 'over' : null }))) : null,
+      now ? el('small', {}, it.school ? (() => { const c = it.school.find((x) => x.at <= m && m < x.end); return c ? `${short(c)} · ${lw(c.end - m)} left` : `${lw(end - m)} left`; })() : `${lw(end - m)} left`) : null);
+  }
+  function dayList(d) {
+    const its = blocksOf(d, { day: true }).filter((it) => it.at != null && shownIn(it)), m = pl.st.m;
+    const cls = its.filter((it) => it.kind === 'class' && !it.check), rest = its.filter((it) => !cls.includes(it));
+    // (your classes as one line, School, with a dot of each class's color; its card has them all)
+    const parts = rest.map((it) => ({ at: it.at, el: line(d, it), it }));
+    if (cls.length) {
+      const at = Math.min(...cls.map((c) => c.at)), end = Math.max(...cls.map((c) => c.end));
+      parts.push({ at, el: line(d, { id: `school|${d.key}`, name: 'School', kind: 'class', at, end, min: 0, set: true, school: cls, n: d.rot?.n, over: cls.every((c) => c.over) }) });
+    }
+    parts.sort((a, b) => a.at - b.at);
+    // (now, between two lines when nothing's on)
+    if (d.today && !its.some((it) => it.at <= m && m < (it.sleep ? it.wake ?? it.end : it.end))) {
+      const i = parts.findIndex((x) => x.at > m);
+      if (i !== 0 || parts.length) parts.splice(i < 0 ? parts.length : i, 0, { el: el('div', { className: 'wk-now', 'aria-label': `Now, ${p.clockAmPm(m)}` }, el('span', {}, p.clock(m))) });
+    }
+    return el('div', { className: `wk-day${d.today ? ' today' : ''}${d.past ? ' past' : ''}` },
+      head(d),
+      el('div', { className: 'wk-chips' }, dueOf(d)),
+      d.away ? null : parts.length ? parts.map((x) => x.el) : el('p', { className: 'wk-none' }, 'Nothing on'));
+  }
+  function weekList(days) {
+    return el('div', { className: `wk${slide && f.moving() ? ` slide-${slide > 0 ? 'next' : 'prev'}` : ''}`, style: `--cols:${days.length}` }, days.map(dayList));
+  }
+
   // ---------- Week: the week by the hour (on a phone, a day of it at a time) ----------
   function week(doc) {
     if (!pl) return [top(doc.title, editBtn(doc.id)), laidOut(doc, [])];
@@ -444,15 +545,14 @@ if (f && p && D && box) {
       // (beside the tabs, so the week has the room: its dates and Days, the way to the weeks around it, and Edit)
       el('div', { className: 'sc-tools' },
         el('p', { className: 'sc-range' }, el('b', {}, range)),
-        el('div', { className: 'sc-nav' }, step(-1, 'The week before'), shift ? el('button', { type: 'button', className: 'btn pill', onclick: () => { shift = 0; picked = ''; draw(); } }, 'This week') : null, step(1, 'The week after')),
-        el('button', { type: 'button', className: 'sc-keep', 'aria-pressed': String(full()), title: full() ? 'Showing everything. Click for just your classes, blocks and lessons' : 'Also show the meals, the walks, the night routine and sleep', onclick: () => { setPref({ full: !full() }); fitHour = 0; draw(); } }, svg('eye'), 'Everything'),
-        alertsBtn(),
-        editBtn(doc.id, 'Edit')),
+        // (← and →, or a swipe, go a week back and on; This week comes back when another is showing)
+        shift ? el('button', { type: 'button', className: 'btn pill', onclick: () => { shift = 0; picked = ''; draw(); } }, 'This week') : null),
       phone.matches ? el('div', { className: 'sc-days', role: 'tablist', 'aria-label': 'Days' }, dates7.map((d, i) => el('button', {
         type: 'button', role: 'tab', 'aria-selected': String(keys[i] === p.dayKey(sel)), className: keys[i] === pl.st.key ? 'today' : '',
         title: fmt(d, { weekday: 'long', month: 'long', day: 'numeric' }), onclick: () => { picked = keys[i]; draw(); },
       }, el('b', {}, fmt(d, { weekday: 'short' })), el('span', {}, String(d.getDate()))))) : null,
-      grid(shown.map(dayOf), { hour: phone.matches ? 60 : fitHour || 52, fill: !phone.matches, ask: ask ? p.dayKey(ask) : '' }),
+      ask ? askBanner(shown) : null,
+      weekList(shown.map(dayOf)),
     ];
   }
   function go(n) {
@@ -506,7 +606,7 @@ if (f && p && D && box) {
       return out;
     };
     // (just the dates: what the page says around them is there when you Edit it)
-    const evs = all.filter((x) => x.event && x.end >= t0());
+    const evs = all.filter((x) => x.event && x.end >= t0()), cvs = canvasAll().filter((x) => x.t >= t0()).slice(0, 12);
     all = all.filter((x) => !x.event);
     const coming = all.filter((x) => !x.done && x.end >= t0() && !(x.yearly && all.some((y) => y.yearly && y.line === x.line && y.end >= t0() && y.t < x.t)));
     const past = all.filter((x) => !x.yearly && (x.done || x.end < t0())), next = coming[0];
@@ -517,7 +617,9 @@ if (f && p && D && box) {
           coming.length ? el('ol', { className: 'sc-dl', 'aria-label': 'Coming up' }, months(coming)) : el('p', { className: 'sc-nothing' }, all.length ? 'Nothing coming up. Everything here is done or past.' : 'No dates yet. Edit this page and add a line for each: - [ ] Dec 12 Project due.'),
           past.length ? el('details', { className: 'sc-past' }, el('summary', {}, `Done and past (${past.length})`), el('ol', { className: 'sc-dl' }, [...past].reverse().map(row))) : null),
         // (beside them: the dates to know about, soonest first)
-        evs.length ? el('aside', { className: 'sc-side', 'aria-label': 'Dates' }, el('section', {}, el('h2', {}, 'Dates'), el('ul', {}, evs.map((x) => el('li', {}, el('span', {}, x.what), el('small', {}, `${dates(x)} · ${when(x)}`)))))) : null),
+        cvs.length || evs.length ? el('aside', { className: 'sc-side', 'aria-label': 'Canvas and dates' },
+          cvs.length ? el('section', {}, el('h2', {}, 'Canvas'), el('ul', {}, cvs.map((x) => el('li', { className: 'cv', 'data-c': courseColor(x.course) || null }, el(x.url ? 'a' : 'div', x.url ? { href: x.url, target: '_blank', rel: 'noopener', title: 'Open in Canvas' } : {}, el('span', {}, x.what), el('small', {}, [x.course.replace(/\s*[-–(].*$/, ''), dates(x), when(x)].filter(Boolean).join(' · '))))))) : null,
+          evs.length ? el('section', {}, el('h2', {}, 'Dates'), el('ul', {}, evs.map((x) => el('li', {}, el('span', {}, x.what), el('small', {}, `${dates(x)} · ${when(x)}`))))) : null) : null),
     ];
   }
 
@@ -629,10 +731,10 @@ if (f && p && D && box) {
     const tabs = el('nav', { className: 'sc-tabs', 'aria-label': T() },
       tab('#today', 'Today', here === 'today'),
       ids.week ? tab(`#${ids.week}`, title(ids.week), here === ids.week) : null,
-      ids.classes ? tab(`#${ids.classes}`, title(ids.classes), here === ids.classes) : null,
+      ids.classes && f.settings.scheduleClasses ? tab(`#${ids.classes}`, title(ids.classes), here === ids.classes) : null,
       ids.deadlines ? tab(`#${ids.deadlines}`, title(ids.deadlines), here === ids.deadlines) : null,
       todo ? tab(`#${todo.id}`, todo.title, here === todo.id) : null,
-      tab('#pages', 'Pages', here === 'pages' || rest.some((d) => d.id === here)));
+      f.settings.schedulePages ? tab('#pages', 'Pages', here === 'pages' || rest.some((d) => d.id === here)) : null);
     // (a new page rises in; the same page drawn again, with the clock, is just there)
     // (another week of the same view slides in instead: see slide)
     const view = (w) => w.split('/').slice(0, 2).join('/'), page = el('section', { className: `sc-page${view(where) !== view(drawn) && f.moving() ? ' rise' : ''}`, 'aria-label': doc ? doc.title : 'Today' }, ...views);
@@ -641,6 +743,8 @@ if (f && p && D && box) {
     // (the week, fitted to the window)
     const weekShown = !!page.querySelector('.cal.fill');
     box.closest('main')?.classList.toggle('filled', weekShown);
+    // (the week's lists sit in the middle of the room under the tabs, as Home's and Music's do)
+    box.closest('main')?.classList.toggle('wkview', !!page.querySelector('.wk') && !phone.matches);
     box.closest('main')?.classList.toggle('row-hidden', weekShown && !rowOn());
     fitWeek();
     slide = 0;
@@ -649,6 +753,8 @@ if (f && p && D && box) {
   }
 
   draw();
+  C?.refresh().catch(() => {});
+  setInterval(() => { if (!document.hidden) C?.refresh().catch(() => {}); }, 10 * 60000);
   addEventListener('hashchange', () => { if (route().id !== drawn.split('/')[0]) { shift = 0; picked = ''; } draw(); });
   // (a switch, another tab's changes, and the clock moving on; not while you're typing, or reading a card)
   const again = () => { if (!flush) draw(); };
@@ -663,11 +769,11 @@ if (f && p && D && box) {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
     if (!typing && rowKey() && f.key.meant(f.key.pressed(e)) === rowKey() && box.querySelector('.cal.fill')) { e.preventDefault(); toggleRow(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey || typing) return;
-    if (!box.querySelector('[aria-label="The week before"]')) return;
+    if (!box.querySelector('.wk')) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
   });
   // (a swipe to the side, two fingers on a trackpad or a finger on a screen, goes a week on or back: one week a swipe)
-  const weekUp = () => !!box.querySelector('[aria-label="The week before"]') && !flush;
+  const weekUp = () => !!box.querySelector('.wk') && !flush;
   let swipeX = 0, swipeQuiet = 0, swiped = false, touch = null;
   box.addEventListener('wheel', (e) => {
     if (!weekUp() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;

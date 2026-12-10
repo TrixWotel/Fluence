@@ -404,11 +404,15 @@
     const when = (d) => (d && d.at > 1e12 ? d.at : Date.now());
     const ref = when(week), dl = find('deadlines'), sl = find('sleep'), how = find('how-to-study'), cl = find('classes');
     const sections = readWeek(week.text);
+    // "## Away" (or Trips, Travel): days you're not here, one a line ("- Jun 3–15 Global Journey"): nothing of the plan
+    // is on them
+    const away = [];
+    { let on = false; for (const line of String(week.text).split('\n')) { const h = /^#{2,6}\s+(.+?)\s*#*\s*$/.exec(line); if (h) { on = /^(away|trips?|travel(?:ing)?)\b/i.test(h[1].replace(/[*_`]/g, '').trim()); continue; } const li = on && LIST.exec(line), x = li && readDated(li[1], ref, null); if (x) away.push({ t: x.t, end: x.end, what: x.what || 'Away' }); } }
     const switches = [];
     for (const s of sections) if (s.kind === 'switch' && !switches.some((x) => x.id === s.id)) switches.push({ id: s.id, name: s.name, scope: s.scope, only: s.only });
     const classes = cl ? readClasses(cl.text, when(cl)) : null;
     return {
-      ref, sections, switches,
+      ref, sections, switches, away,
       classes: classes?.count ? classes : null,
       deadlines: dl ? readDeadlines(dl.text, when(dl)) : [],
       sleep: sl ? readSleep(sl.text, when(sl)) : { rows: [], later: null },
@@ -461,8 +465,9 @@
     name: x.name, min: x.min, check: x.min > 0, link: x.link, note: x.note, night: !!s.evening, special: !!(x.from || x.until || x.parity || x.nth), by: s.kind === 'switch' ? s.id : '',
   });
   // what's on a day, in order (what has no time first), with the switches that are on that day
+  const awayOn = (plan, date) => { const t = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime(); return (plan?.away || []).find((a) => a.t <= t && t <= a.end) || null; };
   function day(plan, date, on = {}) {
-    if (!plan) return [];
+    if (!plan || awayOn(plan, date)) return [];
     const wd = date.getDay();
     let items = [];
     for (const s of plan.sections) if (s.kind === 'days' && s.days.has(wd)) for (const p of placed(s, wd)) if (fits(p.x, date, plan.ref)) items.push(itemOf(p));
@@ -522,6 +527,7 @@
   }
   // tonight's lights out: { at (minutes from the start of the day), later (minutes more allowed tonight) }
   function lightsOut(plan, date) {
+    if (awayOn(plan, date)) return null;
     const rows = plan?.sleep?.rows || [], t = date.getTime();
     let row = null;
     for (const r of rows) if (r.t <= t + 12 * 3600000) row = r;
@@ -642,7 +648,7 @@
   root.fluentioPlan = {
     KEY, DOCS,
     readWeek, readLine, readDated, readDeadlines, markDeadline, readSleep, readHow, fromDocs, current, day, status, lightsOut, dayAt,
-    COLORS, readClasses, rotationOf, classItems, setDayOf, likeClass,
+    COLORS, awayOn, readClasses, rotationOf, classItems, setDayOf, likeClass,
     load, save, flip, switchesOn, placeOf, howFor, linked,
     loadDocs, saveDocs, listDocs, putDoc, newDoc, dropDoc, starter, titleOf, idOf,
     dayKey, dateOf, weekKey, isoWeek, daysIn, dateParts, clockAt, place, clock, clockAmPm, plural, left, leftWords, dayWords, lightsWords,

@@ -217,6 +217,20 @@ function alertsRow() {
     seg(A.CHOICES, s.planAlerts, (v) => { s.planAlerts = v; save(); }, 'Alerts for your plan'),
     A.canAsk() ? el('button', { type: 'button', className: 'btn', onclick: () => A.ask().then(() => draw()) }, svg('bell'), 'Show them as notifications') : null);
 }
+// Canvas in Schedule (kit/canvas.js): the feed's link goes to your Database, which fetches it every hour
+function canvasRow() {
+  const C = window.fluentioCanvas;
+  if (!C || !f.scheduleOn?.()) return null;
+  const st = C.state(), said = el('small', { className: 'canvas-said', 'aria-live': 'polite' },
+    st.error ? st.error : st.items?.length ? `Connected: ${st.items.length} things from Canvas.` : st.linked ? 'Connected. Your Database fetches Canvas within the hour.' : '');
+  const box = el('input', { className: 'input link', type: 'url', placeholder: 'https://….instructure.com/feeds/calendars/user_….ics', 'aria-label': 'Canvas calendar feed link', spellcheck: false, autocomplete: 'off' });
+  const go = async (fn, busy) => { said.textContent = busy; try { await fn(); } catch (e) { said.textContent = e.message; return false; } return true; };
+  return set('Canvas', `Your assignments and events from Canvas, in ${s.scheduleTitle}: on the week, under Due next and on Deadlines, each opening in Canvas. In Canvas, open Calendar, then Calendar Feed at the bottom right, and copy its link here. It’s kept in your private Database, which reads Canvas every hour.`,
+    el('div', { className: 'canvas-row' }, box,
+      el('button', { type: 'button', className: 'btn primary', onclick: () => go(async () => { const r = await C.connect(box.value); box.value = ''; said.textContent = r.now ? 'Connected. Canvas comes in a minute or two.' : 'Connected. Your Database reads Canvas on the hour.'; }, 'Connecting…') }, st.linked ? 'Change' : 'Connect'),
+      st.linked ? el('button', { type: 'button', className: 'btn', onclick: () => go(async () => { await C.disconnect(); draw(); }, 'Disconnecting…') }, 'Disconnect') : null),
+    said);
+}
 function home() {
   const names = TILES(), all = Object.keys(names);
   const order = [...s.home.filter((k) => all.includes(k)), ...all.filter((k) => !s.home.includes(k))];
@@ -240,6 +254,9 @@ function home() {
       toggle(s.planHome !== false, (v) => { s.planHome = v; save(); }, 'Your plan on Home')),
     set('Your plan in the bar', 'What you’re due to be doing and how long it has left, on every page, and at night, when it’s lights out.', toggle(s.planBar !== false, (v) => { s.planBar = v; save(); }, 'Your plan in the bar')),
     alertsRow(),
+    f.scheduleOn?.() ? set(`${s.scheduleTitle}’s Classes tab`, 'Your school’s ten days, laid out the way the school shows them.', toggle(!!s.scheduleClasses, (v) => { s.scheduleClasses = v; save(); }, 'Classes tab')) : null,
+    f.scheduleOn?.() ? set(`${s.scheduleTitle}’s Pages tab`, 'The rest of your plan’s pages: Sleep, How to study, Rules and the others.', toggle(!!s.schedulePages, (v) => { s.schedulePages = v; save(); }, 'Pages tab')) : null,
+    canvasRow(),
     set('Text', 'The page stays in the middle of the window. This is where its words and buttons sit: along its left edge, in the middle, or along its right edge. Left and Right take what’s inside the tiles along too. Center leaves that on the left.',
       seg([['left', 'Left'], ['center', 'Center'], ['right', 'Right']], s.homeAlign || 'center', (v) => { s.homeAlign = v; save(); }, 'Where the home page’s text sits')),
     set('Tiles', 'For every layout but Assistant: which show on the home page, and in what order.', tiles),
@@ -311,7 +328,7 @@ function names() {
 
 // a key you can change: click it, then press the new one. Esc keeps the old one, Delete (or Backspace) turns it off,
 // and a key another action had moves here (that one is left with none)
-const ACTIONS = () => [['search', 'Search', `Pages, subjects${f.spacesOn ? ', and your data, code and notes' : ''}. / works too, when you aren’t typing.`], ['home', 'Home', ''], ['study', s.studyTitle, ''], ['music', s.musicTitle, ''], ['schedule', s.scheduleTitle, ''], ...(f.scheduleOn?.() ? [['scheduleBar', `${s.scheduleTitle}’s top row`, `Shows or hides the row with ${s.scheduleTitle}’s tabs, the week’s dates and Edit plan, so the week has the room. Keep, on that row, leaves it there.`]] : []), ...(f.spacesOn ? [['data', s.dataTitle, ''], ['code', s.codeTitle, ''], ['notes', s.notesTitle, '']] : [])];
+const ACTIONS = () => [['search', 'Search', `Pages, subjects${f.spacesOn ? ', and your data, code and notes' : ''}. / works too, when you aren’t typing.`], ['home', 'Home', ''], ['study', s.studyTitle, ''], ['music', s.musicTitle, ''], ['schedule', s.scheduleTitle, ''], ...(f.scheduleOn?.() ? [['scheduleBar', `${s.scheduleTitle}’s top row`, `Hides the row with ${s.scheduleTitle}’s tabs and the week’s dates, so the week has the room, and shows it again.`]] : []), ...(f.spacesOn ? [['data', s.dataTitle, ''], ['code', s.codeTitle, ''], ['notes', s.notesTitle, '']] : [])];
 // (keys a browser usually keeps for itself, like ⌘T, or ⌘K in Fluent, never reach the page)
 const kept = (k) => { const t = f.key.meant(k); return /^(Shift\+)?Meta\+([0-9TWNQRLKEPSFDHMYZXCVAOG,])$/.test(t) || /^Ctrl\+(Shift\+)?Tab$/.test(t); };
 let recording = null;                               // how to stop the key being recorded

@@ -9,6 +9,7 @@
   <script src="../kit/look.js"></script>
   <script src="../kit/bar.js"></script>
   <script src="../kit/alerts.js"></script>
+  <script src="../kit/canvas.js"></script>
   <link rel="stylesheet" href="../kit/site.css">
   <style>
     main { width: 100%; max-width: 860px; margin: 0 auto; padding: clamp(28px, 6vh, 56px) 20px 64px; flex: 1; }
@@ -96,6 +97,9 @@
     .list .name { flex: 1; }
     .list .input { flex: 1; min-width: 0; }
     .list .input.link { flex: 1.5; }
+    .canvas-row { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+    .canvas-row .input { flex: 1 1 320px; min-width: 0; }
+    .canvas-said { display: block; width: 100%; color: var(--muted); }
     .icon-btn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--muted); transition: color var(--t1), border-color var(--t1), background var(--t1); }
     .icon-btn:hover:not(:disabled) { color: var(--text); border-color: var(--line); background: var(--card); }
     .icon-btn:disabled { opacity: .35; cursor: default; }
