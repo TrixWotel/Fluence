@@ -471,9 +471,8 @@ if (f && p && D && box) {
         el('time', {}, it.at == null ? 'Any time' : p.clock(it.at)),
         el('button', { type: 'button', className: 'ag-name', ...opens((at) => show(d, it, at)) }, el('b', {}, el('span', {}, it.steps ? 'Night routine' : short(it)))));
     };
-    // (what's over is left out, so the day starts at now)
-    const left = its.filter((it) => !(it.at != null && (it.sleep ? it.wake ?? it.end : it.end) <= m));
-    return left.length ? el('ol', { className: 'sc-agenda', 'aria-label': 'The rest of today' }, left.map(row)) : null;
+    // (the whole day, what's over quieter and crossed off)
+    return its.length ? el('ol', { className: 'sc-agenda', 'aria-label': 'Today in order' }, its.map(row)) : null;
   }
   function empty(docs) {
     const start = () => {
