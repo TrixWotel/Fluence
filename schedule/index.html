@@ -16,13 +16,13 @@
   <link rel="stylesheet" href="../kit/site.css">
   <style>
     /* a workspace, laid out like Music: its tabs at the top, then the open view, with nothing boxed in */
-    main.sc-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 26px 20px 48px; box-sizing: border-box; flex: 1; }
+    main.sc-main { width: 100%; max-width: 1360px; margin: 0 auto; padding: 30px 32px 56px; box-sizing: border-box; flex: 1; }
     .sc-none { margin: 0; color: var(--muted); }
-    .sc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 22px; }
-    .sc-tabs { display: flex; gap: 2px; max-width: 100%; padding: 3px; overflow-x: auto; background: color-mix(in srgb, var(--card) 55%, transparent); border: 1px solid var(--line); border-radius: 999px; scrollbar-width: none; }
-    .sc-tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; color: var(--muted); font-size: .93rem; font-weight: 550; text-decoration: none; white-space: nowrap; border-radius: 999px; transition: color var(--t1), background var(--t2); }
+    .sc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 30px; }
+    .sc-tabs { display: flex; gap: 4px; max-width: 100%; margin-left: -12px; overflow-x: auto; scrollbar-width: none; }
+    .sc-tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; color: var(--muted); font-size: .98rem; font-weight: 550; text-decoration: none; white-space: nowrap; border-radius: 999px; transition: color var(--t1), background var(--t2); }
     .sc-tabs a:hover, .sc-tabs a.on { color: var(--text); }
-    .sc-tabs a.on { background: var(--card); box-shadow: var(--shadow); }
+    .sc-tabs a.on { background: color-mix(in srgb, var(--text) 9%, transparent); }
     .sc-page { min-width: 0; }
     .sc-page.rise > * { animation: rise var(--t2) var(--ease) backwards; }
 
@@ -41,23 +41,20 @@
        player, so it all shows with nothing to scroll */
     .sc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-left: auto; }
     .sc-range { margin: 0 6px 0 0; color: var(--muted); font-size: .98rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .sc-range b { color: var(--text); font-size: 1.2rem; font-weight: 650; letter-spacing: -0.01em; }
-    main.sc-main.filled { padding-top: 6px; padding-bottom: 16px; }
-    main.sc-main.filled .sc-top { margin-bottom: 6px; }
-    main.sc-main.filled .sc-tabs a { padding: 4px 12px; font-size: .88rem; }
-    main.sc-main.filled .sc-step { width: 30px; height: 30px; font-size: 1.1rem; }
-    main.sc-main.filled .sc-tools .btn.pill { padding: 5px 13px; font-size: .9rem; }
-    main.sc-main.filled .sc-range b { font-size: 1.05rem; }
-    /* on the week the top row hides for the room: its key (or the handle in the calendar's corner) shows it, and Keep
-       leaves it */
+    .sc-range b { color: var(--text); font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; }
+    main.sc-main.filled { padding-top: 14px; padding-bottom: 18px; }
+    main.sc-main.filled .sc-top { margin-bottom: 14px; }
+    .sc-tools .btn.pill { padding: 6px 14px; font-size: .9rem; }
+    .sc-tools .sc-step { width: 32px; height: 32px; font-size: 1.15rem; border: 0; }
+    /* its key hides the top row on the week for the room, and it (or the handle in the calendar's corner) shows it */
     main.sc-main.row-hidden .sc-top { display: none; }
     .cal-corner { display: flex; align-items: center; justify-content: center; min-width: 0; }
     .row-show { padding: 1px 7px; font: inherit; font-size: .7rem; line-height: 1.5; color: var(--muted); cursor: pointer; background: color-mix(in srgb, var(--text) 6%, transparent); border: 0; border-radius: 999px; opacity: .75; transition: opacity var(--t1), color var(--t1); }
     .row-show:hover, .row-show:focus-visible { opacity: 1; color: var(--text); outline: none; }
-    .sc-keep, .sc-alerts { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font: inherit; font-size: .86rem; font-weight: 600; color: var(--muted); cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 999px; transition: color var(--t1), background var(--t1); }
-    .sc-keep:hover, .sc-alerts:hover { color: var(--text); }
+    .sc-keep, .sc-alerts { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font: inherit; font-size: .9rem; font-weight: 600; color: var(--muted); cursor: pointer; background: none; border: 0; border-radius: 999px; transition: color var(--t1), background var(--t1); }
+    .sc-keep:hover, .sc-alerts:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
     .sc-keep svg, .sc-alerts svg { width: 15px; height: 15px; }
-    .sc-keep[aria-pressed="true"] { color: var(--on-accent, #fff); background: var(--accent); border-color: var(--accent); }
+    .sc-keep[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
     .sc-alerts[aria-pressed="true"] { color: var(--text); }
     /* a week on or back slides in from that side */
     .cal.slide-next > * { animation: sc-from-right .26s var(--ease) both; }
@@ -71,21 +68,22 @@
     .sc-ask .btn { padding: 6px 14px; font-size: .95rem; border-radius: 999px; }
 
     /* the calendar: the days across, the hours down, and only what matters on it */
-    .cal { --axis: 56px; position: relative; }
-    .cal-head, .cal-all, .cal-body { display: grid; grid-template-columns: var(--axis) repeat(var(--cols), minmax(0, 1fr)); column-gap: 8px; }
-    .cal-dh { display: flex; justify-content: center; align-items: baseline; gap: 6px; min-width: 0; padding: 0 2px 2px; font: inherit; color: inherit; background: none; border: 0; border-radius: 10px; }
+    .cal { --axis: 58px; position: relative; }
+    .cal-head, .cal-all, .cal-body { display: grid; grid-template-columns: var(--axis) repeat(var(--cols), minmax(0, 1fr)); column-gap: 12px; }
+    .cal-dh { display: flex; justify-content: flex-start; align-items: baseline; gap: 7px; min-width: 0; padding: 0 2px 10px; font: inherit; color: inherit; background: none; border: 0; border-radius: 10px; }
     button.cal-dh { cursor: pointer; }
     button.cal-dh:hover .wd { color: var(--text); }
-    .cal-dh .wd { color: var(--muted); font-size: .76rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+    .cal-dh .wd { color: var(--muted); font-size: .78rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
     /* (every date in the same 30-pixel box, today's lit, so they all sit on one line) */
-    .cal-dh .dn { display: inline-grid; place-items: center; height: 24px; font-size: 1.05rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .cal-dh .dn { display: inline-grid; place-items: center; height: 26px; font-size: 1.2rem; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
     .cal-dh .dn.label { font-size: 1.05rem; }
     .cal-dh.today .wd { color: var(--text); }
-    .cal-dh.today .dn:not(.label) { min-width: 24px; padding: 0 5px; box-sizing: border-box; color: var(--on-accent, #fff); background: var(--accent); border-radius: 999px; }
+    .cal-dh.today .dn:not(.label) { min-width: 26px; padding: 0 6px; box-sizing: border-box; color: var(--on-accent, #fff); background: var(--accent); border-radius: 999px; }
     .cal-dh.today .dn.label { color: var(--accent); }
-    .cal-all { margin-bottom: 4px; }
+    .cal-all { margin-bottom: 10px; }
     .cal-ad { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .cal-chip { display: flex; align-items: center; min-width: 0; -webkit-user-select: none; user-select: none; padding: 1px 7px; font: inherit; font-size: .72rem; line-height: 1.25; text-align: left; color: var(--text); cursor: default; background: color-mix(in srgb, var(--c, var(--accent)) 18%, transparent); border: 0; border-radius: 8px; }
+    .cal-chip { display: flex; align-items: center; min-width: 0; -webkit-user-select: none; user-select: none; padding: 4px 9px; font: inherit; font-size: .78rem; line-height: 1.25; text-align: left; color: var(--text); cursor: pointer; background: color-mix(in srgb, var(--c, var(--accent)) 18%, transparent); border: 0; border-radius: 8px; }
+    .cal-chip.ev { --c: var(--text); color: color-mix(in srgb, var(--text) 80%, transparent); background: color-mix(in srgb, var(--text) 7%, transparent); }
     .cal-chip > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .cal-chip.dl { --c: #e3a53d; font-weight: 600; }
     .cal-chip.off { --c: var(--muted); color: var(--muted); cursor: default; }
@@ -93,10 +91,12 @@
     .cal-chip.day { --c: #d965a8; }
     .cal-body { position: relative; }
     .cal-hours { position: relative; }
-    .cal-hours span { position: absolute; right: 6px; color: var(--muted); font-size: .74rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; transform: translateY(-50%); }
+    .cal-hours span { position: absolute; right: 10px; color: var(--muted); font-size: .76rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; transform: translateY(-50%); }
     .cal-hours span.first { transform: none; }
     .cal-col { position: relative; min-width: 0; }
-    .cal-col.today { background-color: color-mix(in srgb, var(--accent) 3%, transparent); border-radius: 10px; }
+    .cal-col.today { background-color: color-mix(in srgb, var(--accent) 4%, transparent); border-radius: 12px; }
+    /* (a faint line at each hour, behind everything) */
+    .cal-line { position: absolute; left: var(--axis); right: 0; height: 1px; pointer-events: none; background: color-mix(in srgb, var(--text) 6%, transparent); }
     /* (a stretch nothing's in, folded away: a band of fine lines, and ⋯ by the hours) */
     .cal-fold { position: absolute; left: 0; right: 0; height: var(--gap); pointer-events: none; border-radius: 6px; background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--text) 6%, transparent) 5px 6px); }
     .cal-hours span.fold { transform: translateY(calc(var(--gap) / 2 - 50%)); letter-spacing: .12em; }
@@ -106,24 +106,26 @@
 
     /* a block: a class in its color, yours, or something set; a meal or the walk home, quieter. What's over is crossed
        off. Its name, and its times when there's room: small has its name and start on one line, tiny just its name */
-    .cal-b { --c: color-mix(in srgb, var(--text) 50%, transparent); position: absolute; z-index: 1; left: calc(100% * var(--lane) / var(--of)); width: calc(100% / var(--of) - 3px); box-sizing: border-box; padding: 6px 9px; overflow: hidden; font-size: .82rem; line-height: 1.25; color: var(--text); cursor: default; background: color-mix(in srgb, var(--c) 20%, var(--bg)); border-radius: 8px; transition: background var(--t1), box-shadow var(--t1), opacity var(--t1); -webkit-user-select: none; user-select: none; }
-    .cal-b:hover, .cal-b:focus-visible { z-index: 3; background: color-mix(in srgb, var(--c) 30%, var(--bg)); outline: none; }
+    .cal-b { --c: color-mix(in srgb, var(--text) 50%, transparent); position: absolute; z-index: 1; left: calc(100% * var(--lane) / var(--of)); width: calc(100% / var(--of) - 3px); box-sizing: border-box; padding: 8px 11px 8px 13px; overflow: hidden; font-size: .88rem; line-height: 1.25; color: var(--text); cursor: pointer; background: color-mix(in srgb, var(--c) 17%, var(--bg)); border-radius: 10px; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--c) 75%, transparent); transition: background var(--t1), box-shadow var(--t1), opacity var(--t1); -webkit-user-select: none; user-select: none; }
+    .cal-b:hover, .cal-b:focus-visible { z-index: 3; background: color-mix(in srgb, var(--c) 27%, var(--bg)); outline: none; }
     .cal-b > b { display: block; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-    .cal-b > small { display: block; overflow: hidden; margin-top: 2px; color: color-mix(in srgb, var(--text) 58%, transparent); font-size: .74rem; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-    .cal-b.small, .cal-b.tiny { display: flex; align-items: center; gap: 6px; padding: 0 8px; }
+    .cal-b > small { display: block; overflow: hidden; margin-top: 3px; color: color-mix(in srgb, var(--text) 58%, transparent); font-size: .78rem; white-space: nowrap; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+    .cal-b.small, .cal-b.tiny { display: flex; align-items: center; gap: 7px; padding: 0 10px 0 13px; }
     .cal-b.small > b, .cal-b.tiny > b { flex: 0 1 auto; min-width: 0; }
     .cal-b.small > small { flex: none; margin: 0; }
     .cal-b.tiny > small { display: none; }
-    .cal-b.tiny { font-size: .66rem; line-height: 1; border-radius: 5px; }
+    .cal-b.tiny { font-size: .7rem; line-height: 1; border-radius: 6px; }
     .cal-b.bare { padding: 0; border-radius: 4px; }
     .cal-b.bare > * { display: none; }
     .cal-b.tall > b { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .cal-b.mine { --c: color-mix(in srgb, var(--text) 55%, transparent); }
-    .cal-b.quiet, .cal-b.routine, .cal-b.sleep { color: color-mix(in srgb, var(--text) 75%, transparent); background: color-mix(in srgb, var(--text) 5%, var(--bg)); }
+    .cal-b.quiet, .cal-b.routine, .cal-b.sleep { color: color-mix(in srgb, var(--text) 75%, transparent); background: color-mix(in srgb, var(--text) 5%, var(--bg)); box-shadow: none; }
     .cal-b.quiet:hover, .cal-b.quiet:focus-visible, .cal-b.routine:hover, .cal-b.routine:focus-visible, .cal-b.sleep:hover, .cal-b.sleep:focus-visible { background: color-mix(in srgb, var(--text) 10%, var(--bg)); }
     .cal-b.quiet > b, .cal-b.routine > b, .cal-b.sleep > b { font-weight: 500; }
-    .cal-b.done { opacity: .42; }
-    .cal-b.now { z-index: 2; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
+    .cal-b.done { opacity: .5; box-shadow: none; }
+    .cal-b.now { z-index: 2; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--c) 75%, transparent), 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
+    /* (a day that's gone is just quieter: only today's things are crossed off) */
+    .cal-col:not(.today) .cal-b.done > b > span, .cal-ad:not(.today) .cal-chip.done > span { background-size: 0 1.5px; }
     /* crossing off: a line drawn through the name, left to right, as it fades; undoing takes it back the same way */
     .cal-b > b > span, .ag-name b > span, .cal-chip > span { background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 0 1.5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .cal-b.done > b > span, .ag-row.done .ag-name b > span, .cal-chip.done > span { background-size: 100% 1.5px; }
@@ -132,7 +134,7 @@
     @keyframes sc-strike { from { background-size: 0 1.5px; } to { background-size: 100% 1.5px; } }
     @keyframes sc-dim { from { opacity: 1; } 40% { opacity: 1; } to { opacity: .42; } }
     /* (School, until Classes says which Day it is: pick it here) */
-    .cal-b.asking { cursor: default; }
+    .cal-b.asking { cursor: default; box-shadow: none; }
     .cal-b.asking:hover { background: color-mix(in srgb, var(--c) 20%, var(--bg)); }
     .cal-ask { display: grid; gap: 8px; margin-top: 14px; }
     .cal-ask p { margin: 0; font-size: .82rem; font-weight: 600; line-height: 1.35; white-space: normal; }
@@ -165,8 +167,24 @@
     .pop-act .btn { padding: 8px 16px; font-size: .95rem; border-radius: 999px; }
 
     /* Today: what's on now, then the day in order, a row each (like Music's songs) */
-    .sc-now { max-width: 760px; margin: 0 0 26px; }
-    .sc-say { margin: 0; font-size: 1.45rem; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; text-wrap: balance; }
+    .sc-today { display: grid; grid-template-columns: minmax(0, 720px) minmax(0, 300px); justify-content: space-between; gap: 40px 72px; align-items: start; }
+    .sc-side { display: grid; gap: 30px; padding-top: 6px; }
+    .sc-side h2 { margin: 0 0 12px; color: var(--muted); font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    .sc-side ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+    .sc-side li { display: grid; gap: 3px; }
+    .sc-side li span { font-size: 1rem; line-height: 1.35; }
+    .sc-side li small { color: var(--muted); font-size: .88rem; font-variant-numeric: tabular-nums; }
+    .sc-side li.soon small { color: var(--text); font-weight: 600; }
+    .sc-side a { color: var(--muted); font-size: .92rem; text-decoration: none; }
+    .sc-side a:hover { color: var(--text); }
+    .sc-day { display: grid; gap: 6px; }
+    .sc-earlier summary { padding: 8px 16px; color: var(--muted); font-size: .95rem; cursor: pointer; border-radius: 12px; list-style: none; }
+    .sc-earlier summary::-webkit-details-marker { display: none; }
+    .sc-earlier summary::before { content: '›'; display: inline-block; width: 1em; transition: transform var(--t1); }
+    .sc-earlier[open] summary::before { transform: rotate(90deg); }
+    .sc-earlier summary:hover { color: var(--text); background: color-mix(in srgb, var(--text) 4%, transparent); }
+    .sc-now { max-width: 760px; margin: 0 0 30px; }
+    .sc-say { margin: 0; font-size: 1.6rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
     .sc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 16px; }
     .sc-how { flex: 1 1 280px; margin: 0; color: var(--muted); font-size: .98rem; line-height: 1.5; }
     .sc-how b { color: var(--text); font-weight: 600; }
@@ -178,7 +196,7 @@
     .ag-row.now { background: color-mix(in srgb, var(--accent) 10%, transparent); }
     .ag-row.over:not(:hover) { opacity: .45; }
     .ag-row time { color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .ag-name { display: grid; gap: 3px; min-width: 0; -webkit-user-select: none; user-select: none; padding: 0; font: inherit; text-align: left; color: inherit; cursor: default; background: none; border: 0; }
+    .ag-name { display: grid; gap: 3px; min-width: 0; -webkit-user-select: none; user-select: none; padding: 0; font: inherit; text-align: left; color: inherit; cursor: pointer; background: none; border: 0; }
     .ag-name b { overflow: hidden; font-size: 1.05rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
     .ag-name small { overflow: hidden; color: var(--muted); font-size: .88rem; white-space: nowrap; text-overflow: ellipsis; }
     .ag-row.done .ag-name b { color: var(--muted); }
@@ -202,7 +220,11 @@
 
     /* Deadlines: what's coming, soonest first, each checked off where it is */
     .sc-dl { display: grid; gap: 2px; max-width: 760px; margin: 0; padding: 0; list-style: none; }
-    .sc-dl li { display: grid; grid-template-columns: 30px 7.4em minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; min-height: 52px; padding: 4px 12px 4px 6px; border-radius: 14px; }
+    .sc-dl li { display: grid; grid-template-columns: 30px 6.6em minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; min-height: 50px; padding: 4px 12px 4px 6px; border-radius: 14px; }
+    .sc-dl li.mo { display: block; min-height: 0; margin-top: 26px; padding: 0 6px 6px; color: var(--muted); font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    .sc-dl li.mo:first-child { margin-top: 0; }
+    .sc-dl li.mo:hover { background: none; }
+    .sc-dl .dot { justify-self: center; width: 6px; height: 6px; background: color-mix(in srgb, var(--text) 30%, transparent); border-radius: 50%; }
     .sc-dl li:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
     .sc-dl time { color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
     .sc-dl .what { min-width: 0; font-size: 1.02rem; line-height: 1.35; overflow-wrap: anywhere; }
@@ -264,9 +286,12 @@
     .sc-empty p { margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
     .sc-empty .btn { border-radius: 999px; }
 
+    @media (max-width: 1040px) { .sc-today { grid-template-columns: minmax(0, 1fr); } }
     /* a phone */
     @media (max-width: 760px) {
-      main.sc-main { padding: 16px 12px 30px; }
+      main.sc-main { padding: 16px 14px 30px; }
+      .sc-today { grid-template-columns: minmax(0, 1fr); }
+      .sc-tabs { margin-left: -6px; }
       .sc-top { margin-bottom: 16px; }
       .sc-hero { margin-bottom: 18px; }
       .sc-say { font-size: 1.2rem; }

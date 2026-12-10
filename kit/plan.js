@@ -187,16 +187,18 @@
     if (t1 < t0) t1 = new Date(new Date(t1).getFullYear() + 1, b.mo, b.d).getTime();
     return { t: t0, end: t1, what, two: !!slash };
   }
-  // (each deadline knows its line, so Schedule can check it off there). Under a heading like "## Every year" (or
+  // (each deadline knows its line, so Schedule can check it off there). Under a heading like "## School calendar 2027"
+  // (calendar, events, holidays or dates) a line is a date to know about, not something to do. Under "## Every year" (or
   // "## Birthdays") a date comes back each year, and isn't something to check off
   function readDeadlines(text, ref) {
     const out = [];
-    let year = null, yearly = false;
+    let year = null, yearly = false, event = false;
     const now = new Date().getFullYear(), from = Math.min(now, new Date(ref || Date.now()).getFullYear());
     for (const [n, line] of String(text).split('\n').entries()) {
       const h = /^#{1,6}\s+(.*)$/.exec(line);
       if (h) {
         yearly = /\b(every\s+year|each\s+year|yearly|birthdays?|anniversar(?:y|ies))\b/i.test(h[1]);
+        event = !yearly && /\b(calendar|events?|holidays?|dates)\b/i.test(h[1]);
         const y = /\b(\d{4})\b/.exec(h[1]);
         if (y) year = +y[1]; else if (yearly) year = null;
         continue;
@@ -211,7 +213,7 @@
       if (/^~~.*~~/.test(t)) { done = true; t = t.replace(/~~/g, ''); }
       if (/\((?:done|finished)\)\s*$/i.test(t)) { done = true; t = t.replace(/\s*\((?:done|finished)\)\s*$/i, ''); }
       const x = readDated(t, ref, year);
-      if (x?.what) out.push({ ...x, done, line: n });
+      if (x?.what) out.push(event ? { ...x, done: false, event: true, line: n } : { ...x, done, line: n });
     }
     return out.sort((p, q) => p.t - q.t);
   }
@@ -625,7 +627,7 @@
     return {
       key, date: d, m, items, now: now_, next,
       lights, night: !!firstNight && m >= firstNight.at, late: !!lights && m >= lights.at + lights.later,
-      deadlines: plan.deadlines.filter((x) => !x.done && x.end >= t0).slice(0, 3).map((x) => ({ ...x, days: Math.round((x.t - t0) / DAY) })),
+      deadlines: plan.deadlines.filter((x) => !x.done && !x.event && x.end >= t0).slice(0, 3).map((x) => ({ ...x, days: Math.round((x.t - t0) / DAY) })),
       switches: plan.switches.map((s) => ({ ...s, on: !!on[s.id] })),
     };
   }
