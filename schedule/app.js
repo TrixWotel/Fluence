@@ -701,7 +701,7 @@ if (f && p && D && box) {
       return;
     }
     // (the calendar to start with: the week, or today on a phone)
-    const ids = pl?.plan.ids || {}, want = r.id || (phone.matches || !pl ? 'today' : ids.week);
+    const ids = pl?.plan.ids || {}, want = r.id || 'today';
     const doc = r.id === 'pages' ? null : docs.find((d) => d.id === want), here = r.id === 'pages' ? 'pages' : doc ? doc.id : 'today';
     const todo = docs.find((d) => d.id === 'to-do' || /^to ?do$/i.test(d.title));
     // (the same view drawn again draws what's crossed itself off since, crossing out)
