@@ -447,6 +447,7 @@
   };
   const base = (name) => name.toLowerCase().split(/[:·,(]/)[0].trim();
   const SCHOOL = /^school\b/i;
+  const SCHOOL_ONLY = /^(pack for school|walk to school|walk home|robotics)\b/i;
   const same = (a, b) => (a.at != null && a.at === b.at) || base(a.name) === base(b.name);
   // the lines of a section for one day of the week, with their times placed one after another
   function placed(s, wd) {
@@ -505,6 +506,8 @@
     if (rot && (rot.off || rot.n)) {
       const cls = rot.n ? classItems(plan.classes, rot.n) : [];
       if (rot.off || cls.length) items = items.filter((i) => !(i.at != null && SCHOOL.test(i.name)));
+      // (and on a day off, what only goes with school: packing for it, the walks there and back, and a club at school)
+      if (rot.off) items = items.filter((i) => !(i.at != null && SCHOOL_ONLY.test(i.name)));
       for (const c of cls) {
         const it = items.find((i) => i.at == null && !i.kind && likeClass(i.name, c.name));
         if (it) Object.assign(it, { at: c.at, end: c.end, set: true, kind: 'class', n: c.n, where: c.where, color: c.color, cls: c.name });
