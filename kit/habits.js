@@ -19,8 +19,8 @@
   // the cards Habits can show, in their first order, and the ones Home can
   const WIDGETS = [['level', 'Level'], ['daily', 'Daily 5'], ['now', 'Now and next'], ['sessions', 'Sessions'], ['countdown', 'Coming up'], ['streak', 'Streak and badges'], ['heatmap', 'Year'], ['reading', 'Reading'], ['mood', 'Mood this week']];
   const DEFAULTS = {
-    on: true, bar: true, layout: 'grid', cols: 2, xp: XP,
-    widgets: Object.fromEntries(WIDGETS.map(([id]) => [id, { on: true, color: '', size: ['heatmap', 'daily', 'level'].includes(id) ? 'l' : 'm' }])),
+    on: true, bar: true, journal: false, layout: 'grid', cols: 2, xp: XP,
+    widgets: Object.fromEntries(WIDGETS.map(([id]) => [id, { on: id !== 'mood', color: '', size: ['heatmap', 'daily', 'level'].includes(id) ? 'l' : 'm' }])),
     order: WIDGETS.map(([id]) => id),
     home: { level: true, now: true },
   };

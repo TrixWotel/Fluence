@@ -108,7 +108,7 @@ if (f && box) {
 
   const side = el('nav', { className: 'pd-side', 'aria-label': 'Notes' });
   function drawSide() {
-    const H = f.habits, jt = H ? H.daysOf('journal')[H.today()] : null;
+    const H = f.habits?.look().journal ? f.habits : null, jt = H ? H.daysOf('journal')[H.today()] : null;
     side.replaceChildren(el('button', { type: 'button', className: 'pd-new', onclick: make }, '+ New note'),
       H ? el('div', { className: `pd-note pd-journal${isJournal() ? ' on' : ''}`, role: 'link', tabIndex: 0, onclick: () => go('journal'), onkeydown: (e) => { if (e.key === 'Enter') go('journal'); } }, el('b', {}, 'Journal'), el('small', {}, H.journalDone(jt) ? 'Tonight’s is written' : 'Win · Hard · Tomorrow')) : null,
       ...list().map((n) => {
@@ -171,6 +171,7 @@ if (f && box) {
     pop.addEventListener('mouseleave', () => setTimeout(() => { if (pop && !pop.matches(':hover') && !a.matches(':hover')) closePop(); }, 250));
   }
   function draw() {
+    if (isJournal() && !f.habits?.look().journal) { open = ''; history.replaceState(null, '', location.pathname); }
     if (isJournal() && f.habits) { closePop(); ed = null; drawSide(); box.replaceChildren(side, journal()); return; }
     const notes = list();
     if (!notes.length) { const s = load(), id = newId(); s.notes[id] = { html: '', made: Date.now(), at: Date.now() }; save(s); open = id; }

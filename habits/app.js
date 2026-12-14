@@ -67,7 +67,7 @@ if (f && H && box) {
     mood() {
       const jn = H.daysOf('journal'), ks = H.days(H.add(H.today(), -6), H.today());
       return [el('div', { className: 'hb-mood' }, ...ks.map((k) => { const m = Number(jn[k]?.mood) || 0; return el('div', { className: 'hb-mcol', title: m ? `${m} of 5` : 'no entry' }, el('i', { style: `height:${m * 20}%` }), el('small', {}, fmt(k, { weekday: 'narrow' }))); })),
-        el('a', { className: 'muted small', href: f.link('pad/#journal') }, 'Write tonight’s journal')];
+        H.look().journal ? el('a', { className: 'muted small', href: f.link('pad/#journal') }, 'Write tonight’s journal') : null];
     },
   };
 
@@ -103,8 +103,9 @@ if (f && H && box) {
           ...[['level', 'Level bar'], ['now', 'Now bar']].map(([k, t]) => el('label', { className: 'hb-check' }, el('input', { type: 'checkbox', checked: lk.home[k], onchange: (e) => H.setLook({ home: { ...lk.home, [k]: e.target.checked } }) }), t)),
           el('label', { className: 'hb-check' }, el('input', { type: 'checkbox', checked: f.settings.dailyFive !== false, onchange: (e) => f.save({ ...f.settings, dailyFive: e.target.checked }) }), 'Daily 5'),
           el('label', { className: 'hb-check' }, el('input', { type: 'checkbox', checked: f.settings.dailySound !== false, onchange: (e) => f.save({ ...f.settings, dailySound: e.target.checked }) }), 'Click sound'),
+          el('label', { className: 'hb-check' }, el('input', { type: 'checkbox', checked: !!lk.journal, onchange: (e) => H.setLook({ journal: e.target.checked }) }), 'Journal in Notes'),
           el('label', { className: 'hb-check' }, el('input', { type: 'checkbox', checked: lk.bar !== false, onchange: (e) => H.setLook({ bar: e.target.checked }) }), 'Habits in the bar')),
-        el('div', { className: 'hb-crow wrap' }, el('b', {}, 'XP'), row('daily', 'Each Daily 5'), row('page', 'A page'), row('journal', 'Journal'), ...H.SESSIONS.map(([id, name]) => row(id, name))),
+        el('div', { className: 'hb-crow wrap' }, el('b', {}, 'XP'), row('daily', 'Each Daily 5'), row('page', 'A page'), lk.journal ? row('journal', 'Journal') : null, ...H.SESSIONS.map(([id, name]) => row(id, name))),
         el('div', { className: 'hb-crow' }, el('button', { type: 'button', className: 'btn', onclick: () => { if (confirm('Put Habits back the way it started? (What you’ve logged stays.)')) { f.save({ ...f.settings, habits: H.DEFAULTS }); draw(); } } }, 'Reset the look'))));
     }
     return out;
@@ -171,7 +172,7 @@ if (f && H && box) {
     const stat = (n, label) => el('div', { className: 'hb-stat' }, el('b', {}, n), el('small', {}, label));
     return [
       el('div', { className: 'hb-week' }, el('a', { className: 'btn', href: `#review/${H.add(sun, -7)}` }, '‹'), el('h2', {}, `${fmt(mon, { month: 'short', day: 'numeric' })} – ${fmt(sun, { month: 'short', day: 'numeric' })}`), el('a', { className: 'btn', href: `#review/${H.add(sun, 7)}` }, '›')),
-      el('div', { className: 'hb-stats' }, stat(String(H.streak().n), 'streak'), stat(String(s.xp), 'XP'), stat(String(s.pages), 'pages'), stat(String(s.sessionCount), 'sessions'), stat(`${s.gym}`, 'gym days'), stat(`${s.gold}`, 'gold days'), stat(s.mood ? s.mood.toFixed(1) : '–', 'mood')),
+      el('div', { className: 'hb-stats' }, stat(String(H.streak().n), 'streak'), stat(String(s.xp), 'XP'), stat(String(s.pages), 'pages'), stat(String(s.sessionCount), 'sessions'), stat(`${s.gym}`, 'gym days'), stat(`${s.gold}`, 'gold days'), H.look().journal ? stat(s.mood ? s.mood.toFixed(1) : '–', 'mood') : null),
       el('div', { className: 'hb-reflect' },
         el('label', {}, el('b', {}, 'What went well'), field(w.a, 'A few lines', (v) => save('a', v), true)),
         el('label', {}, el('b', {}, 'What was hard'), field(w.b, 'A few lines', (v) => save('b', v), true)),
@@ -192,7 +193,7 @@ if (f && H && box) {
     return [
       el('div', { className: 'hb-week' }, el('a', { className: 'btn no-print', href: `#report/${prev}` }, '‹'), el('h2', {}, `${H.dateOf(first).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} report`), el('a', { className: 'btn no-print', href: `#report/${next}` }, '›'),
         el('button', { type: 'button', className: 'btn no-print', onclick: () => print() }, 'Print')),
-      el('div', { className: 'hb-stats' }, stat(String(s.good), 'good days'), stat(String(s.gold), 'gold days'), stat(String(H.bestStreak()), 'best streak'), stat(String(s.xp), 'XP'), stat(String(s.pages), 'pages read'), stat(String(shelf.length), 'books finished'), stat(String(s.sessionCount), 'sessions'), stat(s.mood ? s.mood.toFixed(1) : '–', 'mood')),
+      el('div', { className: 'hb-stats' }, stat(String(s.good), 'good days'), stat(String(s.gold), 'gold days'), stat(String(H.bestStreak()), 'best streak'), stat(String(s.xp), 'XP'), stat(String(s.pages), 'pages read'), stat(String(shelf.length), 'books finished'), stat(String(s.sessionCount), 'sessions'), H.look().journal ? stat(s.mood ? s.mood.toFixed(1) : '–', 'mood') : null),
       el('p', { className: 'muted' }, H.SESSIONS.map(([id, name]) => `${name} ${s.sessions[id]}`).join(' · ')),
       el('div', { className: 'hb-reflect' },
         el('label', {}, el('b', {}, 'Topics learned'), field(r.topics, 'One a line', (v) => save('topics', v), true)),
