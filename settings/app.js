@@ -227,6 +227,27 @@ function switchesRow() {
       toggle(!!x.on, (v) => { D.flipSwitch(x, v); setTimeout(draw, 50); }, x.name), `${x.name}${x.scope === 'week' ? ', this week' : ', today'}`))));
 }
 // Canvas in Schedule (kit/canvas.js): the feed's link goes to your Database, which fetches it every hour
+// a backup of everything this site keeps in this browser, as one JSON file, and putting one back
+function backupRow() {
+  const mine = () => Object.keys(localStorage).filter((k) => /^fluentio[.:]/.test(k) && !/^fluentio:github$/.test(k));
+  const out = el('button', { type: 'button', className: 'btn', onclick: () => {
+    const data = {};
+    for (const k of mine()) data[k] = localStorage.getItem(k);
+    const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ fluence: 1, at: new Date().toISOString(), data }, null, 2)], { type: 'application/json' })), download: `fluence-backup-${new Date().toISOString().slice(0, 10)}.json` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } }, 'Export');
+  const pick = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const j = JSON.parse(await file.text());
+      if (!j || j.fluence !== 1 || typeof j.data !== 'object') throw new Error('not a Fluence backup');
+      for (const [k, v] of Object.entries(j.data)) if (/^fluentio[.:]/.test(k) && k !== 'fluentio:github' && typeof v === 'string') localStorage.setItem(k, v);
+      location.reload();
+    } catch (err) { note.textContent = `That file isn’t a Fluence backup (${err.message}).`; }
+  } });
+  const note = el('small', { className: 'muted' });
+  return set('Backup', 'Everything this site keeps in this browser, as one file you can keep, and put back later. Your GitHub sign-in is left out.', el('div', { className: 'row' }, out, el('button', { type: 'button', className: 'btn', onclick: () => pick.click() }, 'Import'), pick, note));
+}
 function canvasRow() {
   const C = window.fluentioCanvas;
   if (!C || !f.scheduleOn?.()) return null;
@@ -263,6 +284,9 @@ function home() {
       toggle(s.planHome !== false, (v) => { s.planHome = v; save(); }, 'Your plan on Home')),
     set('Your plan in the bar', 'What you’re due to be doing and how long it has left, on every page, and at night, when it’s lights out.', toggle(s.planBar !== false, (v) => { s.planBar = v; save(); }, 'Your plan in the bar')),
     alertsRow(),
+    set('Daily 5 on Home', 'Five things to tick each night (phone out, lights out, homework on time, 10 pages, a 3-line note), with a ring that fills and a streak.', toggle(s.dailyFive !== false, (v) => { s.dailyFive = v; save(); }, 'Daily 5 on Home')),
+    set('Click when you tick', 'A soft click as you tick one of the Daily 5.', toggle(s.dailySound !== false, (v) => { s.dailySound = v; save(); }, 'Click when you tick')),
+    backupRow(),
     f.scheduleOn?.() ? set(`${s.scheduleTitle}’s Classes tab`, 'Your school’s ten days, laid out the way the school shows them.', toggle(!!s.scheduleClasses, (v) => { s.scheduleClasses = v; save(); }, 'Classes tab')) : null,
     f.scheduleOn?.() ? set(`${s.scheduleTitle}’s Pages tab`, 'The rest of your plan’s pages: Sleep, How to study, Rules and the others.', toggle(!!s.schedulePages, (v) => { s.schedulePages = v; save(); }, 'Pages tab')) : null,
     canvasRow(),
