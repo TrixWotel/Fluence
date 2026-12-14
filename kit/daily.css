@@ -1,0 +1,45 @@
+/* the Daily 5 (kit/daily.js), on Home and in Habits */
+/* the Daily 5 (kit/daily.js): the ring, the five ticks and the streak, in one plain row */
+.daily { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 22px; margin: 14px 0 18px; padding: 14px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.dl-ring { position: relative; display: grid; place-items: center; width: 72px; height: 72px; }
+.dl-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.dl-track { fill: none; stroke: var(--line); stroke-width: 6; }
+.dl-fill { fill: none; stroke: var(--w-color, var(--accent)); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset calc(.5s * var(--speed)) var(--ease, ease), stroke calc(.3s * var(--speed)); }
+.dl-ring.gold .dl-fill { stroke: #e8c46a; }
+.dl-ring.reset .dl-fill { stroke: color-mix(in srgb, var(--accent) 55%, transparent); }
+.dl-ring b { position: relative; font-size: 1.35rem; line-height: 1; margin-top: -8px; }
+.dl-ring small { position: absolute; bottom: 17px; font-size: .58rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.dl-ring.gold small { color: #e8c46a; }
+.dl-checks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.dl-check { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px 12px; font: inherit; text-align: left; color: var(--muted); cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 6px; transition: border-color calc(.2s * var(--speed)), color calc(.2s * var(--speed)), background calc(.2s * var(--speed)); }
+.dl-check:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 30%, var(--line)); }
+.dl-check.on { color: var(--text); background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.dl-box { grid-row: span 2; position: relative; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 4px; transition: background calc(.2s * var(--speed)), border-color calc(.2s * var(--speed)); }
+.dl-check.on .dl-box { background: var(--w-color, var(--accent)); border-color: var(--w-color, var(--accent)); animation: dl-pop calc(.32s * var(--speed)) cubic-bezier(.3, 1.6, .5, 1); }
+.dl-check.on .dl-box::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--on-accent, #000); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.dl-name { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-check small { font-size: .74rem; color: var(--muted); }
+@keyframes dl-pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+.dl-streak { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 6px; align-items: baseline; min-width: 92px; color: var(--muted); }
+.dl-flame { grid-row: span 2; font-size: 1.6rem; align-self: center; filter: grayscale(1) opacity(.45); }
+.dl-streak.lit .dl-flame { filter: none; }
+.dl-streak b { font-size: 1.35rem; color: var(--text); line-height: 1; }
+.dl-streak small { font-size: .74rem; }
+.dl-badge { grid-column: 1 / -1; margin-top: 4px; font-size: .7rem; color: var(--muted); white-space: nowrap; }
+.dl-rescue { grid-column: 1 / -1; margin: -4px 0 0; padding: 8px 12px; font-size: .86rem; color: var(--muted); border-left: 2px solid var(--accent); }
+.dl-bit { position: fixed; z-index: 90; width: 7px; height: 4px; border-radius: 1px; pointer-events: none; animation: dl-burst 1s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes dl-burst { to { transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r)); opacity: 0; } }
+@media (max-width: 760px) {
+  .daily { grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+  .dl-checks { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
+
+/* Home's strip above the Daily 5 (kit/habits.js): the level bar, and what's on now */
+.hb-home { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 24px; margin: 14px 0 0; }
+.hbh-part { display: grid; gap: 6px; color: inherit; text-decoration: none; }
+.hbh-label { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.hbh-label b { font-size: .92rem; white-space: nowrap; }
+.hbh-label small { color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbh-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.hbh-bar i { display: block; height: 100%; background: var(--w-color, var(--accent)); border-radius: 3px; transition: width calc(.5s * var(--speed, 1)); }
+.hb-home + .daily { margin-top: 12px; }

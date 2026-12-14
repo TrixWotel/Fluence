@@ -12,9 +12,11 @@
   <script src="kit/plan-day.js"></script>
   <script src="kit/assistant.js"></script>
   <script src="kit/daily.js"></script>
+  <script src="kit/habits.js"></script>
   <script src="kit/notice.js"></script>
   <link rel="modulepreload" href="kit/welcome.js">
   <link rel="stylesheet" href="kit/site.css">
+  <link rel="stylesheet" href="kit/daily.css">
   <style>
     main { width: 100%; max-width: 1080px; margin: 0 auto; padding: clamp(14px, 4vh, 44px) 20px clamp(12px, 2.4vh, 24px); flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
     /* the whole home page in one screen, in the middle of the window: the welcome, then the tiles in one row, as tall as what's in them. In a
@@ -265,40 +267,6 @@
     .aide-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 28px; align-items: start; }
     .aide-col { display: grid; gap: 10px; align-content: start; min-width: 0; }
     @media (max-width: 560px) { .aide-key { display: none; } }
-    /* the Daily 5 (kit/daily.js): the ring, the five ticks and the streak, in one plain row */
-    .daily { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 22px; margin: 14px 0 18px; padding: 14px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
-    .dl-ring { position: relative; display: grid; place-items: center; width: 72px; height: 72px; }
-    .dl-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-    .dl-track { fill: none; stroke: var(--line); stroke-width: 6; }
-    .dl-fill { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset calc(.5s * var(--speed)) var(--ease, ease), stroke calc(.3s * var(--speed)); }
-    .dl-ring.gold .dl-fill { stroke: #e8c46a; }
-    .dl-ring.reset .dl-fill { stroke: color-mix(in srgb, var(--accent) 55%, transparent); }
-    .dl-ring b { position: relative; font-size: 1.35rem; line-height: 1; margin-top: -8px; }
-    .dl-ring small { position: absolute; bottom: 17px; font-size: .58rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-    .dl-ring.gold small { color: #e8c46a; }
-    .dl-checks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-    .dl-check { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 10px 12px; font: inherit; text-align: left; color: var(--muted); cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 6px; transition: border-color calc(.2s * var(--speed)), color calc(.2s * var(--speed)), background calc(.2s * var(--speed)); }
-    .dl-check:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 30%, var(--line)); }
-    .dl-check.on { color: var(--text); background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-    .dl-box { grid-row: span 2; position: relative; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 4px; transition: background calc(.2s * var(--speed)), border-color calc(.2s * var(--speed)); }
-    .dl-check.on .dl-box { background: var(--accent); border-color: var(--accent); animation: dl-pop calc(.32s * var(--speed)) cubic-bezier(.3, 1.6, .5, 1); }
-    .dl-check.on .dl-box::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--on-accent, #000); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .dl-name { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dl-check small { font-size: .74rem; color: var(--muted); }
-    @keyframes dl-pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
-    .dl-streak { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 6px; align-items: baseline; min-width: 92px; color: var(--muted); }
-    .dl-flame { grid-row: span 2; font-size: 1.6rem; align-self: center; filter: grayscale(1) opacity(.45); }
-    .dl-streak.lit .dl-flame { filter: none; }
-    .dl-streak b { font-size: 1.35rem; color: var(--text); line-height: 1; }
-    .dl-streak small { font-size: .74rem; }
-    .dl-badge { grid-column: 1 / -1; margin-top: 4px; font-size: .7rem; color: var(--muted); white-space: nowrap; }
-    .dl-rescue { grid-column: 1 / -1; margin: -4px 0 0; padding: 8px 12px; font-size: .86rem; color: var(--muted); border-left: 2px solid var(--accent); }
-    .dl-bit { position: fixed; z-index: 90; width: 7px; height: 4px; border-radius: 1px; pointer-events: none; animation: dl-burst 1s cubic-bezier(.2, .7, .3, 1) forwards; }
-    @keyframes dl-burst { to { transform: translate(var(--x), calc(var(--y) + 120px)) rotate(var(--r)); opacity: 0; } }
-    @media (max-width: 760px) {
-      .daily { grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
-      .dl-checks { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-    }
   </style>
 </head>
 <body>
@@ -310,7 +278,7 @@
       <div class="title-row"><h1 class="name" id="name">Fluence</h1><p class="lead" id="tagline">Web stack workspace</p></div>
       <p class="welcome" id="welcome" hidden></p>
     </header>
-    <script>if (window.fluentio?.settings.dailyFive !== false && window.fluentio?.dailyCard) document.currentScript.replaceWith(window.fluentio.dailyCard())</script>
+    <script>{ const f = window.fluentio, k = []; if (f?.habits) k.push(f.habits.homeStrip()); if (f?.settings.dailyFive !== false && f?.dailyCard) { const d = f.dailyCard(), c = f.habits?.look().widgets.daily.color; if (c) d.style.setProperty('--w-color', c); k.push(d); } document.currentScript.replaceWith(...k); }</script>
     <section class="bento stagger" id="tiles" aria-label="Your spaces">
       <article class="card tile"><a class="tile-head" href="study/">📚 Modules</a><p class="muted">Tests, lessons and practice in five subjects.</p></article>
     </section>

@@ -24,6 +24,7 @@
     keys: { search: 'Ctrl+K', home: 'Ctrl+1', study: 'Ctrl+2', music: 'Ctrl+3', schedule: 'Ctrl+4', data: 'Ctrl+5', code: 'Ctrl+6', notes: 'Ctrl+7', scheduleBar: 'Ctrl+B' },
     home: ['workspace', 'music', 'study', 'progress', 'today', 'question', 'data', 'quick'], homeLayout: 'assistant', homeAlign: 'center', showDaysOff: true, daysOff: [{ name: '', emoji: '', from: '', to: '' }],
     planHome: true, planBar: true, planAlerts: 0, scheduleClasses: false, schedulePages: false, dailyFive: true, dailySound: true,
+    habits: { on: true, bar: true, layout: 'grid', cols: 2, xp: { daily: 10, gym: 15, page: 1, stem: 20, spanish: 15, french: 10, vocal: 10, coding: 20, journal: 5 }, widgets: { level: { on: true, color: '', size: 'l' }, daily: { on: true, color: '', size: 'l' }, now: { on: true, color: '', size: 'm' }, sessions: { on: true, color: '', size: 'm' }, countdown: { on: true, color: '', size: 'm' }, streak: { on: true, color: '', size: 'm' }, heatmap: { on: true, color: '', size: 'l' }, reading: { on: true, color: '', size: 'm' }, mood: { on: true, color: '', size: 'm' } }, order: ['level', 'daily', 'now', 'sessions', 'countdown', 'streak', 'heatmap', 'reading', 'mood'], home: { level: true, now: true } },
     quick: [
       { title: 'New note', link: 'notes/#new/note' },
       { title: 'New sheet', link: 'data/#new/table' },

@@ -79,8 +79,9 @@ if (f && box) {
   // ---------- the page ----------
   let open = decodeURIComponent(location.hash.slice(1)), ed = null, soon = 0, pop = null;
   const list = () => Object.entries(load().notes).map(([id, n]) => ({ id, ...n })).sort((a, b) => b.at - a.at);
+  const isJournal = () => /^journal(\/|$)/.test(open);
   function keep() {
-    if (!ed || !open) return;
+    if (!ed || !open || isJournal()) return;
     clearTimeout(soon); soon = 0;
     const s = load(), html = clean(ed.innerHTML), was = s.notes[open];
     if (was && was.html === html) return;
@@ -107,7 +108,9 @@ if (f && box) {
 
   const side = el('nav', { className: 'pd-side', 'aria-label': 'Notes' });
   function drawSide() {
+    const H = f.habits, jt = H ? H.daysOf('journal')[H.today()] : null;
     side.replaceChildren(el('button', { type: 'button', className: 'pd-new', onclick: make }, '+ New note'),
+      H ? el('div', { className: `pd-note pd-journal${isJournal() ? ' on' : ''}`, role: 'link', tabIndex: 0, onclick: () => go('journal'), onkeydown: (e) => { if (e.key === 'Enter') go('journal'); } }, el('b', {}, 'Journal'), el('small', {}, H.journalDone(jt) ? 'Tonight’s is written' : 'Win · Hard · Tomorrow')) : null,
       ...list().map((n) => {
         const del = el('button', { type: 'button', className: 'pd-del', title: 'Delete this note', 'aria-label': `Delete ${titleOf(n)}`, onclick: (e) => {
           e.stopPropagation();
@@ -118,6 +121,34 @@ if (f && box) {
         return el('div', { className: `pd-note${n.id === open ? ' on' : ''}`, role: 'link', tabIndex: 0, onclick: () => go(n.id), onkeydown: (e) => { if (e.key === 'Enter') go(n.id); } },
           el('b', {}, titleOf(n)), el('small', {}, [when(n.at), lineTwo(n)].filter(Boolean).join(' · ')), del);
       }));
+  }
+  // ---------- the journal: three lines a night and your mood (kit/habits.js keeps them, 'fluentio.journal') ----------
+  function journal() {
+    const H = f.habits, arg = open.split('/')[1], k = /^\d{4}-\d\d-\d\d$/.test(arg || '') ? arg : H.today(), j = H.daysOf('journal')[k] || {};
+    const save = (ch) => {
+      const d = H.setDay('journal', k, ch);
+      if (k === H.today() && f.daily?.tick) f.daily.tick('note', H.journalDone(d));
+      drawSide();
+    };
+    const line = (key, label, place) => {
+      const t = el('textarea', { className: 'pd-jl', rows: 2, placeholder: place, value: j[key] || '' });
+      let w = 0;
+      t.addEventListener('input', () => { clearTimeout(w); w = setTimeout(() => save({ [key]: t.value }), 400); });
+      t.addEventListener('blur', () => { clearTimeout(w); save({ [key]: t.value }); });
+      return el('label', { className: 'pd-jrow' }, el('b', {}, label), t);
+    };
+    const moods = el('div', { className: 'pd-moods', role: 'radiogroup', 'aria-label': 'Mood' }, ...[1, 2, 3, 4, 5].map((m) => el('button', { type: 'button', role: 'radio', 'aria-checked': String(Number(j.mood) === m), className: Number(j.mood) === m ? 'on' : '', onclick: () => { j.mood = Number(j.mood) === m ? null : m; save({ mood: j.mood }); for (const b of moods.children) { const on = Number(b.textContent) === j.mood; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); } } }, String(m))));
+    const jn = H.daysOf('journal'), week = H.days(H.add(k, -6), k);
+    const graph = el('div', { className: 'pd-mgraph' }, ...week.map((d) => { const m = Number(jn[d]?.mood) || 0; return el('a', { href: `#journal/${d}`, className: d === k ? 'on' : '', title: m ? `${m} of 5` : 'no mood' }, el('i', { style: `height:${m * 20}%` }), el('small', {}, H.dateOf(d).toLocaleDateString('en-US', { weekday: 'narrow' }))); }));
+    const past = Object.keys(jn).filter((d) => d !== k && /^\d{4}/.test(d)).sort().reverse().slice(0, 10);
+    return el('div', { className: 'pd-journal-view' },
+      el('div', { className: 'pd-jhead' }, el('a', { href: `#journal/${H.add(k, -1)}`, className: 'pd-jnav', 'aria-label': 'The day before' }, '‹'),
+        el('h1', {}, k === H.today() ? 'Tonight' : H.dateOf(k).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })),
+        k < H.today() ? el('a', { href: `#journal/${H.add(k, 1)}`, className: 'pd-jnav', 'aria-label': 'The day after' }, '›') : null),
+      line('win', 'Win', 'Something that went right'), line('hard', 'Hard', 'Something that was hard'), line('next', 'Tomorrow’s one thing', 'The one thing that matters most'),
+      el('div', { className: 'pd-jrow' }, el('b', {}, 'Mood'), moods),
+      el('div', { className: 'pd-jrow' }, el('b', {}, 'This week'), graph),
+      past.length ? el('div', { className: 'pd-jrow' }, el('b', {}, 'Before'), el('div', { className: 'pd-jpast' }, ...past.map((d) => el('a', { href: `#journal/${d}` }, el('span', {}, H.dateOf(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })), el('small', {}, jn[d].win || jn[d].next || ''))))) : null);
   }
   function closePop() { pop?.remove(); pop = null; }
   function linkPop(a) {
@@ -140,6 +171,7 @@ if (f && box) {
     pop.addEventListener('mouseleave', () => setTimeout(() => { if (pop && !pop.matches(':hover') && !a.matches(':hover')) closePop(); }, 250));
   }
   function draw() {
+    if (isJournal() && f.habits) { closePop(); ed = null; drawSide(); box.replaceChildren(side, journal()); return; }
     const notes = list();
     if (!notes.length) { const s = load(), id = newId(); s.notes[id] = { html: '', made: Date.now(), at: Date.now() }; save(s); open = id; }
     else if (!load().notes[open]) open = notes[0].id;
@@ -165,9 +197,9 @@ if (f && box) {
   }
 
   draw();
-  if (!load().notes[open]?.html) ed.focus();
+  if (ed && !load().notes[open]?.html) ed.focus();
   addEventListener('pagehide', keep);
-  addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && id !== open) go(id); });
+  addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && id !== open) { if (/^journal/.test(id)) { keep(); open = id; draw(); } else go(id); } });
   // (another tab, or your progress arriving from another browser: drawn again unless you're typing here)
   addEventListener('storage', (e) => { if (e.key === KEY && document.activeElement !== ed) draw(); });
   addEventListener('scroll', closePop, true);

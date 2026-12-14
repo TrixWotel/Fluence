@@ -16,11 +16,12 @@
     { id: 'schedule', title: f.settings.scheduleTitle, href: f.link('schedule/'), icon: 'calendar', key: keyFor('schedule') },
     { id: 'study', title: f.settings.studyTitle, href: f.link('study/'), icon: 'study', key: keyFor('study') },
     { id: 'music', title: f.settings.musicTitle, href: f.link('music/'), icon: 'music', key: keyFor('music') },
+    { id: 'habits', title: f.settings.habitsTitle || 'Habits', href: f.link('habits/'), icon: 'chart', key: keyFor('habits') },
     { id: 'pad', title: f.settings.padTitle || 'Notes', href: f.link('pad/'), icon: 'note', key: keyFor('pad') },
     { id: 'data', title: f.settings.dataTitle, href: f.link('data/'), icon: 'database', key: keyFor('data') },
     { id: 'code', title: f.settings.codeTitle, href: f.link('code/'), icon: 'code', key: keyFor('code') },
     { id: 'notes', title: f.settings.notesTitle, href: f.link('notes/'), icon: 'note', key: keyFor('notes') },
-  ].filter((x) => (f.spacesOn || !['data', 'code', 'notes'].includes(x.id)) && (x.id !== 'schedule' || f.scheduleOn()));
+  ].filter((x) => (f.spacesOn || !['data', 'code', 'notes'].includes(x.id)) && (x.id !== 'schedule' || f.scheduleOn()) && (x.id !== 'habits' || f.settings.habits?.bar !== false));
   // a link into Data, Code or Notes (a Quick button's, say), left out while they're off
   const offLink = (href) => !f.spacesOn && /^(data|code|notes|workspace)\//.test(f.link(href).slice(f.root.length));
   // the space this page is in (a subject's page is in Modules, whose folder is study/), or what it is: 'settings', say

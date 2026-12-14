@@ -8,6 +8,8 @@
   <script src="../settings.js"></script>
   <script src="../kit/look.js"></script>
   <script src="../kit/bar.js"></script>
+  <script src="../kit/daily.js"></script>
+  <script src="../kit/habits.js"></script>
   <link rel="stylesheet" href="../kit/site.css">
   <style>
     /* notes on the left, the open one beside them, nothing boxed in and no tools: ⌘B, ⌘I and ⌘U, and links make themselves */
@@ -33,6 +35,29 @@
     .pd-link { position: fixed; z-index: 60; display: flex; gap: 2px; padding: 3px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 26px rgba(0, 0, 0, .35); animation: rise var(--t2) var(--ease) backwards; }
     .pd-link button { padding: 4px 10px; font: inherit; font-size: .82rem; font-weight: 600; color: var(--muted); cursor: pointer; background: none; border: 0; border-radius: 7px; }
     .pd-link button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+    /* the journal (Notes → Journal): three lines and a mood, no boxes */
+    .pd-journal { margin-bottom: 8px; }
+    .pd-journal-view { display: grid; gap: 22px; align-content: start; max-width: 760px; }
+    .pd-jhead { display: flex; align-items: center; gap: 14px; }
+    .pd-jhead h1 { margin: 0; font-size: 1.6rem; }
+    .pd-jnav { color: var(--muted); text-decoration: none; font-size: 1.4rem; padding: 0 6px; }
+    .pd-jnav:hover { color: var(--text); }
+    .pd-jrow { display: grid; gap: 6px; }
+    .pd-jrow > b { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .pd-jl { width: 100%; box-sizing: border-box; padding: 4px 0; font: inherit; font-size: 1.1rem; line-height: 1.6; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--line); resize: none; outline: none; }
+    .pd-jl:focus { border-bottom-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+    .pd-moods { display: flex; gap: 6px; }
+    .pd-moods button { width: 42px; height: 38px; font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; background: none; border: 1px solid var(--line); border-radius: 6px; }
+    .pd-moods button.on { color: var(--on-accent, #000); background: var(--accent); border-color: var(--accent); }
+    .pd-mgraph { display: grid; grid-template-columns: repeat(7, 44px); gap: 6px; height: 90px; align-items: end; }
+    .pd-mgraph a { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; gap: 4px; text-align: center; text-decoration: none; }
+    .pd-mgraph i { align-self: end; display: block; min-height: 2px; background: color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 3px 3px 0 0; }
+    .pd-mgraph a.on i { background: var(--accent); }
+    .pd-mgraph small { font-size: .7rem; color: var(--muted); }
+    .pd-jpast { display: grid; gap: 2px; }
+    .pd-jpast a { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 10px; padding: 6px 0; color: var(--muted); text-decoration: none; }
+    .pd-jpast a:hover { color: var(--text); }
+    .pd-jpast small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     @media (max-width: 760px) {
       main.pd { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 40px; }
       .pd-side { flex-direction: row; gap: 6px; overflow-x: auto; margin-bottom: 16px; scrollbar-width: none; }

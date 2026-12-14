@@ -73,6 +73,7 @@
         day.at = Date.now();
         v.days[today] = day;
         write(KEY, v);
+        dispatchEvent(new CustomEvent('fluentio:daily'));
         click(!!day[k]);
         draw(box, was < 5 && scoreOf(day) === 5);
       },
@@ -81,17 +82,20 @@
     const flame = el('div', { className: `dl-streak${st.n ? ' lit' : ''}` },
       el('span', { className: 'dl-flame', 'aria-hidden': 'true' }, '🔥'),
       el('b', {}, String(st.n)), el('small', {}, st.n === 1 ? 'day' : 'days'),
-      el('span', { className: 'dl-badge' }, [hit ? `${hit}-day badge` : '', next ? `${next - st.n} to ${next}` : ''].filter(Boolean).join(' · ')));
+      el('span', { className: 'dl-badge' }, [hit ? `${hit}-day badge` : '', next ? `next at ${next}` : ''].filter(Boolean).join(' · ')));
     box.replaceChildren(...[ring, checks, flame,
       st.rescue ? el('p', { className: 'dl-rescue' }, 'Rescue day. Yesterday slipped, and that’s fine. Three today keeps the streak.') : null].filter(Boolean));
     if (burst) { click(true); confetti(ring); }
   }
 
-  f.daily = { load, streak, scoreOf, keyOf, ITEMS };
+  // (the journal ticks the note when its three lines are written)
+  const tick = (k, on = true) => { const v = load(), t = keyOf(Date.now()), day = v.days[t] || {}; if (!!day[k] === on) return; if (on) day[k] = 1; else delete day[k]; day.at = Date.now(); v.days[t] = day; write(KEY, v); dispatchEvent(new CustomEvent('fluentio:daily')); };
+  f.daily = { load, streak, scoreOf, keyOf, ITEMS, tick };
   f.dailyCard = () => {
     const box = el('section', { className: 'daily', 'aria-label': 'Daily 5' });
     draw(box, false);
     addEventListener('storage', (e) => { if (e.key === KEY) draw(box, false); });
+    addEventListener('fluentio:daily', () => { if (box.isConnected && !box.contains(document.activeElement)) draw(box, false); });
     // (a new day at 4 AM, or coming back to the tab)
     document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(box, false); });
     return box;
